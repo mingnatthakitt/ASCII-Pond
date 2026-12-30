@@ -69,6 +69,8 @@ body {
 }
 .ui.idle { opacity: 0; }
 .ui.idle:hover, .ui:focus-within { opacity: 1; }
+/* by touch, a tap where they have faded out is a tap on the water: it only brings them back */
+@media (hover: none) { .ui.idle:not(:focus-within), .ui.waking { pointer-events: none; } }
 .themes { display: flex; gap: 4px; }
 .themes button {
   font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer;

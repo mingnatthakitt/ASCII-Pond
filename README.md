@@ -2,14 +2,16 @@
 
 A new tab page for Safari and Chrome, and a [background for other apps](#behind-other-apps): living animals drawn entirely in text characters, behind a clock, a search box and your shortcuts.
 
-![Frogs on lily pads behind the clock](docs/frogs.jpg)
+**[Try it in your browser](https://mingnatthakitt.github.io/ASCII-Pond/)**: nothing to install. Or click any picture to open that pond.
+
+[![Frogs on lily pads behind the clock](docs/frogs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=frogs)
 
 | | |
 |---|---|
-| ![Cranes above the clouds](docs/cranes.jpg) | ![Butterflies over a meadow](docs/butterflies.jpg) |
-| ![Crabs on a beach](docs/crabs.jpg) | ![Dragonflies among the reeds](docs/dragonflies.jpg) |
-| ![Foxes in the snow](docs/foxes.jpg) | ![Fireflies in long grass](docs/fireflies.jpg) |
-| ![Ducks and their ducklings](docs/ducks.jpg) | ![A turtle basking on a mossy log](docs/turtles.jpg) |
+| [![Cranes above the clouds](docs/cranes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=cranes) | [![Butterflies over a meadow](docs/butterflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=butterflies) |
+| [![Crabs on a beach](docs/crabs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=crabs) | [![Dragonflies among the reeds](docs/dragonflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=dragonflies) |
+| [![Foxes in the snow](docs/foxes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=foxes) | [![Fireflies in long grass](docs/fireflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=fireflies) |
+| [![Ducks and their ducklings](docs/ducks.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=ducks) | [![A turtle basking on a mossy log](docs/turtles.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=turtles) |
 
 ## The animals
 
@@ -29,7 +31,7 @@ A new tab page for Safari and Chrome, and a [background for other apps](#behind-
 
 Pick one, or mix several in the same pond.
 
-![Koi, frogs and dragonflies sharing a pond](docs/mix.jpg)
+[![Koi, frogs and dragonflies sharing a pond](docs/mix.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=koi,frogs,dragonflies)
 
 **Settings** changes how many there are, their size, speed, detail and colours, the surroundings, the clock and how much power it uses: on an M-series Mac, **saver** needs about 75% less processor energy than **smoothest**. The background can be blue, black or white.
 
@@ -73,6 +75,7 @@ For koi behind Claude Code in the Claude desktop app, add `mingnatthakitt/ASCII-
 - `AsciiPond/`: the Safari app around it, built by `build.sh`.
 - `pond-kit/`: the pond for other apps. `tools/build-kit.mjs` makes it from `extension/` and `tools/kit/`.
 - `tools/build-chrome.mjs`: makes the Chrome version.
+- `tools/build-site.mjs`: makes the live demo, which GitHub Pages publishes on every push.
 
 ## Credits
 

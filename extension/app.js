@@ -388,9 +388,14 @@
   });
 
   /* the controls fade out while you leave the mouse alone */
-  let idle = 0;
-  const wake = () => { ui.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => ui.classList.add("idle"), 3500); };
+  let idle = 0, waking = 0;
+  const wake = () => {
+    /* the click of the tap that wakes them comes after it, and must not land on them */
+    if (ui.matches(".idle, .waking")) { ui.classList.add("waking"); clearTimeout(waking); waking = setTimeout(() => ui.classList.remove("waking"), 400); }
+    ui.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => ui.classList.add("idle"), 3500);
+  };
   addEventListener("pointermove", wake);
+  addEventListener("pointerup", wake);
   addEventListener("keydown", wake);
   wake();
 
