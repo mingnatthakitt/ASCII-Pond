@@ -1,6 +1,6 @@
 /*
- * The other animals of the pond: butterfly, dragonfly, frog, crab, jellyfish
- * and crane. Each is drawn by the koi's engine (pond.js) from sculpted
+ * The other animals of the pond: butterfly, dragonfly, frog, crab, jellyfish,
+ * crane, duck, turtle, firefly and fox. Each is drawn by the koi's engine (pond.js) from sculpted
  * outlines, so it gets the same cells, light, shadow and clock tint.
  *
  * An animal gives: its size and pace, how it moves (`move` returns its speed)
@@ -192,14 +192,14 @@
     }
   };
   species.frogs = {
-    food: flies, layer: 2, reach: 0.95, kinds: [["green", "#68ac3e"], ["blue", "#3f8fd0"], ["brown", "#b08c4a"], ["lime", "#9ebe3a"]],
+    perches: true, food: flies, layer: 2, reach: 0.95, kinds: [["green", "#68ac3e"], ["blue", "#3f8fd0"], ["brown", "#b08c4a"], ["lime", "#9ebe3a"]],
     name: "frogs", size: [104, 122], depth: [0.7, 1], speed: [130, 175], crowd: 0.5, space: 0, wander: 0.8,
     high: f => f.high || 0, bob: f => 16 * (f.high || 0),
     colours: P => [
-      { skin: [112, 190, 62], spot: [34, 82, 34], line: [206, 214, 106], ring: [250, 206, 80] },
-      { skin: [62, 142, 208], spot: [22, 44, 88], line: [168, 224, 246], ring: [250, 190, 70] },
-      { skin: [176, 140, 74], spot: [92, 62, 36], line: [230, 206, 140], ring: [244, 196, 92] },
-      { skin: [158, 190, 58], spot: [82, 104, 30], line: [236, 236, 150], ring: [240, 120, 60] }
+      { skin: [112, 190, 62], spot: [34, 82, 34], line: [206, 214, 106] },
+      { skin: [62, 142, 208], spot: [22, 44, 88], line: [168, 224, 246] },
+      { skin: [176, 140, 74], spot: [92, 62, 36], line: [230, 206, 140] },
+      { skin: [158, 190, 58], spot: [82, 104, 30], line: [236, 236, 150] }
     ],
     make(f, r) { f.rest = 0.8 + r() * 5; f.leap = -9; f.pad = f.goal = null; },
     /*
@@ -289,7 +289,7 @@
       /* the tongue: out to the fly and back in a quarter of a second */
       const lick = f.ate ? (pen.t - f.ate.at) / 0.26 : 1;
       if (lick < 1) { const [x, y] = pen.local(f.ate.x, f.ate.y), u = 1 - lick ** 2; pen.limb(0.33, 0, lerp(0.33, x, u), y * u, 0.02, 0.03, { c: [238, 112, 128] }); }
-      both(s => { pen.shape(BULGE, 0.235, s * 0.115, 0, 1, 1, { round: 0.05, c: mixC(C.skin, C.line, 0.45) }); pen.eye(0.25, s * 0.135, C.ring); });
+      both(s => { pen.shape(BULGE, 0.235, s * 0.115, 0, 1, 1, { round: 0.05, c: mixC(C.skin, C.line, 0.45) }); pen.eye(0.25, s * 0.135, C.line); });
     }
   };
 
@@ -379,7 +379,7 @@
           return noise(u * 15, v * 15, f.seed) > 0.84 && d > 0.04 ? mixC(C.shell, C.pale, 0.55) : C.shell;
         }
       });
-      both(s => { pen.limb(0.16, s * 0.055, 0.215, s * 0.065, 0.016, 0.02, { c: C.deep }); pen.eye(0.225, s * 0.068, C.pale); });
+      both(s => { pen.limb(0.16, s * 0.055, 0.215, s * 0.065, 0.016, 0.02, { c: C.deep }); pen.eye(0.225, s * 0.068, C.shell, true); });
     }
   };
 
@@ -524,6 +524,310 @@
     }
   };
 
+  /* ── duck ── */
+  const DUCK = outline([[0.3, 0], [0.27, 0.1], [0.14, 0.175], [-0.05, 0.185], [-0.22, 0.125], [-0.34, 0.05], [-0.43, 0]], true);
+  const FOLD = outline([[0.15, 0.03], [0.12, 0.13], [-0.02, 0.165], [-0.2, 0.12], [-0.36, 0.03], [-0.2, 0.015], [0, 0.01]]);
+  const POLL = oval(0.105, 0.088);
+  /* bread: torn bits with a brown crust, bobbing */
+  const bread = {
+    count: 9, spread: 1.7,
+    move(p, age, dt, K) { p.x += sin(age * 0.6 + p.seed) * 3 * K * dt; p.y += cos(age * 0.5 + p.seed) * 2 * K * dt; },
+    draw(p, x, y, t, c) { const h = h2(p.seed, 1), bob = sin(t * 2 + p.seed) * 0.8; c.block(x, y + bob, 1.15, 0.8, [178, 116, 58], 1, 0.35); c.block(x + (h > 0.5 ? 1.4 : -1.4), y + bob - 1, 0.85, 0.6, [246, 226, 178], 1); c.block(x, y + bob, 0.2, 0.16, [214, 180, 122], 1); }
+  };
+  const FAMILY = 5, DIVE = 1.9;
+  species.ducks = {
+    food: bread, layer: 2, reach: 0.5, skirts: true, afloat: true, family: FAMILY, kinds: [["mallard", "#2f8a5e"], ["brown", "#a3774c"], ["white", "#f2f0e8"]],
+    name: "ducks", size: [138, 154], depth: [0.85, 1], speed: [26, 34], crowd: 0.72, space: 0.62, wander: 0.55, wake: 3.2,
+    bob: (f, t) => 1.2 * sin(t * 1.7 + f.seed),
+    colours: P => {
+      const rim = P.dark ? [226, 224, 214] : [150, 156, 162];
+      return [
+        { head: [38, 128, 84], ring: [244, 242, 234], breast: [122, 74, 48], back: [168, 164, 154], wing: [132, 122, 108], bar: [70, 96, 196], tail: [40, 40, 44], bill: [236, 190, 62] },
+        { head: [138, 100, 66], ring: [170, 130, 90], breast: [160, 116, 74], back: [150, 108, 68], wing: [112, 78, 50], bar: [70, 96, 196], tail: [196, 164, 120], bill: [226, 140, 60], fleck: [84, 56, 38] },
+        { head: [246, 244, 236], ring: [246, 244, 236], breast: [246, 244, 236], back: [240, 238, 230], wing: [222, 222, 216], bar: [204, 206, 204], tail: [232, 230, 222], bill: [244, 150, 48], rim }
+      ];
+    },
+    make(f, r) { f.chick = f.j % FAMILY; f.lap = Math.floor(f.j / FAMILY) * 2.9 + 3.6; f.dive = -9; if (!f.chick) { f.nx = 0.5 + 0.34 * cos(f.lap); f.ny = 0.5 + 0.3 * sin(f.lap); f.a = f.lap + PI / 2; } if (f.chick) { f.L0 = 58 + 8 * r(); f.cruise *= 1.1; } },
+    /* a click: down they go, one after the other */
+    alarm(f, at) { if (f.dive < at - DIVE - 0.4) f.dive = at + 0.12 * h2(f.seed, 3); },
+    move(f, dt, aim, urge, w) {
+      const u = w.t - f.dive, lead = f.chick ? w.lead(f, f.chick) : null, X = f.nx * w.vw / w.K, Y = f.ny * w.vh / w.K;
+      if (!f.chick) {
+        /* the mother leaves a trail, a point every few strokes, and her ducklings swim along it */
+        const p = f.trail && f.trail[0];
+        if (!p || hypot(p[0] - X, p[1] - Y) > 90) f.trail = Array.from({ length: 90 }, (_, q) => [X - cos(f.a) * q * 4, Y - sin(f.a) * q * 4]);
+        else if (hypot(p[0] - X, p[1] - Y) > 4) { f.trail.unshift([X, Y]); f.trail.length = 90; }
+      }
+      if (u > 0 && u < DIVE) { f.under = true; f.v = 0; f.phase += dt * 16; return 14; }
+      if (f.under) { f.under = false; w.ring(f, f.chick ? 0.7 : 1.1); f.shake = w.t; }
+      if (lead && !f.meal && f.flee < 0.02) {
+        const q = min(88, Math.round((lead.L0 * 0.62 + (f.chick - 1) * 60) / 4)), p = lead.trail ? lead.trail[q] : [X, Y], ahead = lead.trail ? lead.trail[max(0, q - 5)] : p;
+        if (!f.placed) { f.placed = true; f.nx = p[0] * w.K / w.vw; f.ny = p[1] * w.K / w.vh; f.a = lead.a; }
+        const dx = p[0] - X, dy = p[1] - Y, d = hypot(dx, dy), to = d > 22 ? atan2(dy, dx) : atan2(ahead[1] - Y, ahead[0] - X), off = atan2(sin(to - f.a), cos(to - f.a));
+        toward(f, off, 4, dt, 4);
+        /* paddles hard when it has dropped back, and slows to turn */
+        f.v = lerp(f.v || 0, (lead.v || 0) * 0.95 + clamp((dx * cos(f.a) + dy * sin(f.a)) * 1.4, -20, 120) * max(0.2, cos(off)), min(1, dt * 6));
+        f.v = max(0, f.v);
+      } else {
+        if (!f.chick && !f.meal && f.flee < 0.02) {
+          /* each family makes slow laps of the pond on its own side, round the clock and not beneath it */
+          const lap = f.lap + 0.25 + w.t * 0.045, dx = (0.5 + 0.35 * cos(lap)) * w.vw / w.K - X, dy = (0.5 + (0.3 + 0.05 * sin(w.t * 0.05 + f.seed)) * sin(lap)) * w.vh / w.K - Y;
+          const to = atan2(dy, dx) - f.a;
+          aim += clamp(atan2(sin(to), cos(to)), -1.4, 1.4) * 0.8 * clamp(hypot(dx, dy) / 120, 0, 1);
+        }
+        toward(f, aim, 0.9 + 3 * urge, dt, 0.5 + 3 * urge);
+        f.v = lerp(f.v || 0, f.cruise * (1 + 3.6 * urge), min(1, dt * 3));
+      }
+      f.phase += dt * (2.5 + f.v * 0.12);
+      return f.v;
+    },
+    draw(f, pen, C) {
+      const chick = f.chick > 0, u = pen.t - f.dive, tip = u > 0 && u < DIVE ? sstep(0, 0.28, u) * (1 - sstep(DIVE - 0.3, DIVE, u)) : 0;
+      if (chick) C = { ...C, head: [250, 214, 92], ring: [250, 214, 92], breast: [250, 210, 84], back: [214, 160, 66], wing: [196, 140, 58], bar: [226, 176, 76], tail: [222, 170, 70], bill: [232, 140, 60], fleck: null, rim: null };
+      const long = lerp(1, 0.42, tip), wag = 0.05 * sin(f.phase * 1.6), quiver = pen.t - (f.shake || -9) < 0.6 ? 0.1 * sin(pen.t * 44) : 0;
+      if (tip > 0.3) {
+        /* upside down: only the tail is out, and two feet paddling at the air */
+        both(s => { const k = 0.05 * sin(f.phase + s); pen.limb(0.04, s * 0.07, 0.13 + k, s * 0.12, 0.02, 0.034, { c: [238, 136, 48] }); });
+        for (let j = 0; j < 4; j++) { const b = (u * 1.3 + j * 0.27) % 1; pen.glyph(0.3 + 0.25 * b, (h2(f.seed, j) - 0.5) * 0.4, b < 0.5 ? "." : "o", pen.dark ? [220, 236, 240] : [70, 100, 116], 0.8 * tip * (1 - b)); }
+      } else both(s => { const k = 0.09 * sin(f.phase * 1.4 + (s > 0 ? 0 : PI)); pen.limb(-0.12, s * 0.11, -0.2 + k, s * 0.215, 0.018, 0.022, { c: [238, 136, 48] }); });
+      const plume = (u2, v, d) => {
+        if (C.rim && d < 0.022) return C.rim;
+        if (u2 < -0.3) return C.tail;
+        if (u2 > 0.12) return C.fleck && noise(u2 * 30, v * 30, f.seed) > 0.6 ? C.fleck : C.breast;
+        return C.fleck && noise(u2 * 26, v * 26, f.seed) > 0.58 ? C.fleck : C.back;
+      };
+      pen.shape(DUCK, -0.06 * tip + (chick ? 0.02 : 0), 0, wag * 0.3, long * (chick ? 0.86 : 1), (chick ? 1.3 : 1) * (1 - 0.12 * tip), { round: 0.13, skin: plume });
+      if (tip < 0.75) both(s => pen.shape(FOLD, -0.06 * tip, s * 0.012, s * (0.05 + abs(quiver)), long * (chick ? 0.6 : 1), s * (chick ? 1.2 : 1), {
+        round: 0.05, skin: (a, b, d) => C.rim && d < 0.014 ? C.rim : a < -0.04 && a > -0.13 && b > 0.09 ? C.bar : (a * 14 + b * 5) % 1 < -0.72 ? mul(C.wing, 0.78) : C.wing
+      }));
+      if (tip > 0.5) return;
+      const hx = lerp(0.36, 0.2, tip) - (chick ? 0.03 : 0) + 0.012 * sin(f.phase * 2), hy = clamp(f.turn, -1, 1) * 0.05 + quiver * 0.4, big = chick ? 1.75 : 1.08;
+      pen.limb(0.2, 0, hx, hy, 0.088, 0.07, { skin: q => q > 0.35 && q < 0.75 ? C.ring : C.breast });
+      pen.limb(hx + 0.07 * big, hy, hx + (chick ? 0.21 : 0.2), hy, 0.036, 0.042, { c: C.bill });
+      pen.shape(POLL, hx, hy, 0, big, big, { round: 0.07, skin: (a, b, d) => C.rim && d < 0.014 ? C.rim : C.head });
+      if (!chick) both(s => pen.eye(hx + 0.035, hy + s * 0.066, C.head));
+    }
+  };
+
+  /* ── turtle ── */
+  const CARAPACE = outline([[0.29, 0], [0.265, 0.12], [0.14, 0.215], [-0.04, 0.235], [-0.2, 0.18], [-0.3, 0.08], [-0.32, 0]], true);
+  const SKULL = outline([[0.12, 0], [0.09, 0.045], [0.02, 0.066], [-0.07, 0.05], [-0.1, 0]], true);
+  /* lettuce: crinkled scraps of leaf */
+  const lettuce = {
+    count: 7, spread: 1.6,
+    move(p, age, dt, K) { p.x += sin(age * 0.5 + p.seed) * 3 * K * dt; p.y += cos(age * 0.4 + p.seed) * 2.4 * K * dt; },
+    draw(p, x, y, t, c) { const s = h2(p.seed, 1) < 0.5 ? 1 : -1; c.block(x, y, 1.35, 0.7, [104, 178, 66], 1, 0.35); c.block(x + s * 3, y - 2.5, 0.8, 0.55, [152, 212, 92], 1); c.block(x - s * 1, y, 0.9, 0.16, [222, 240, 178], 0.9); c.block(x - s * 6, y + 2, 0.4, 0.35, [128, 196, 78], 1); }
+  };
+  const TUCK = 3.2;
+  species.turtles = {
+    food: lettuce, layer: 1, reach: 0.46, perches: true, kinds: [["green", "#4f8f58"], ["olive", "#8f8a46"], ["painted", "#c8503a"], ["sandy", "#c99b5c"]],
+    tier: f => f.perch > 0.35 ? 2 : 1,
+    name: "turtles", size: [136, 164], depth: [0.6, 1], speed: [20, 28], crowd: 0.44, space: 1.2, wander: 0.6,
+    high: f => 0.12 * (f.perch || 0),
+    colours: P => [
+      { shell: [78, 142, 88], seam: [34, 74, 52], rim: [150, 190, 96], skin: [122, 168, 92], stripe: [224, 226, 120] },
+      { shell: [142, 138, 70], seam: [76, 70, 36], rim: [196, 184, 104], skin: [128, 128, 78], stripe: [232, 214, 126] },
+      { shell: [58, 74, 66], seam: [206, 176, 84], rim: [214, 82, 58], skin: [92, 108, 84], stripe: [240, 196, 74] },
+      { shell: [202, 156, 94], seam: [122, 84, 48], rim: [232, 200, 140], skin: [170, 142, 96], stripe: [240, 220, 170] }
+    ],
+    make(f, r) { f.pad = f.goal = null; f.perch = 0; f.tuck = -9; f.next = 3 + 16 * r(); },
+    /* a click: into the shell */
+    alarm(f, at) { if (f.tuck < at - TUCK) f.tuck = at; },
+    move(f, dt, aim, urge, w) {
+      const u = w.t - f.tuck, hid = u > 0 && u < TUCK, p = f.pad !== null ? w.pads[f.pad] : null;
+      f.in = lerp(f.in || 0, hid ? 1 : 0, min(1, dt * (hid ? 14 : 3.5)));
+      if (f.pad !== null && (!p || f.meal)) { f.pad = null; f.next = w.t + 12; }
+      if (f.goal !== null && (!w.pads[f.goal] || f.meal)) f.goal = null;
+      if (p) {
+        /* up in the sun */
+        f.perch = min(1, f.perch + dt * 1.1); f.v = 0;
+        f.nx += (p.x / w.vw - f.nx) * min(1, dt * 1.4); f.ny += (p.y / w.vh - f.ny) * min(1, dt * 1.4);
+        if (!hid && w.t > f.next) { f.pad = null; f.next = w.t + 16 + 22 * h2(f.seed, Math.round(w.t)); w.ring(f, 1); p.dip = w.t; }
+        return 0;
+      }
+      if (hid) { f.v = (f.v || 0) * Math.exp(-dt * 2); f.a += 0.25 * dt * (f.seed % 2 ? 1 : -1); f.perch = max(0, f.perch - dt); return f.v; }
+      if (f.goal === null && w.t > f.next && !f.meal) {
+        let best = 900 * w.K;
+        w.pads.forEach((q, j) => { const d = hypot(q.x - f.nx * w.vw, q.y - f.ny * w.vh); if (d < best && w.free(j, f)) { best = d; f.goal = j; } });
+        if (f.goal === null) f.next = w.t + 6;
+      }
+      f.perch = max(0, f.perch - dt * 0.9);
+      if (f.goal !== null) {
+        const q = w.pads[f.goal], dx = q.x - f.nx * w.vw, dy = q.y - f.ny * w.vh, d = hypot(dx, dy), to = atan2(dy, dx);
+        aim = atan2(sin(to - f.a), cos(to - f.a)); urge = max(urge, 0.12);
+        if (d < q.r * 0.75) { f.pad = f.goal; f.goal = null; f.next = w.t + 13 + 16 * h2(f.seed, Math.round(w.t)); q.dip = w.t; w.ring(f, 1.1); }
+      }
+      toward(f, aim, 0.9 + 3 * urge, dt, 0.5 + 2.4 * urge);
+      f.phase += dt * (2.2 + 7 * urge);
+      f.v = lerp(f.v || 0, f.cruise * (1 + 3 * urge) * (0.75 + 0.5 * max(0, sin(f.phase))), min(1, dt * 4));
+      return f.v;
+    },
+    draw(f, pen, C) {
+      const out = 1 - (f.in || 0), row = sin(f.phase) * (1 - f.perch), leg = { c: C.skin };
+      if (out > 0.06) {
+        both(s => {
+          const reach = 0.27 * out + 0.12, a = 0.95 + 0.42 * row, b = 2.35 - 0.3 * row;
+          pen.limb(0.15, s * 0.13, 0.13 + cos(a) * reach * 0.62, s * (0.12 + sin(a) * reach * 0.72), 0.062, 0.046, leg);
+          pen.limb(-0.17, s * 0.12, -0.15 + cos(b) * reach * 0.44, s * (0.1 + sin(b) * reach * 0.62), 0.054, 0.04, leg);
+        });
+        pen.limb(-0.28, 0, -0.28 - 0.12 * out, 0.03 * sin(f.phase * 0.7), 0.022, 0.008, { c: C.skin });
+        const look = clamp(f.turn, -1, 1) * 0.07 + 0.03 * f.perch * sin(pen.t * 0.6 + f.seed), hx = 0.24 + 0.17 * out;
+        pen.limb(0.2, 0, hx, look, 0.05, 0.046, leg);
+        pen.shape(SKULL, hx + 0.02, look, look, 1.15 * out, 1.3 * out, { round: 0.06, skin: (a, b) => abs(b) < 0.018 ? C.stripe : C.skin });
+        if (out > 0.6) both(s => pen.eye(hx + 0.06, look + s * 0.052, C.skin));
+      }
+      /* scutes: five along the spine, four down each side, and a bright margin */
+      pen.shape(CARAPACE, 0, 0, 0, 1, 1, { round: 0.16, light: 1 + 0.08 * f.perch, skin: (a, b, d) => {
+        if (d < 0.04) return (atan2(b, a) * 2.4 + 20) % 1 < 0.2 ? C.seam : C.rim;
+        const v = abs(b), mid = v < 0.08, q = ((mid ? a / 0.165 + 10.5 : a / 0.19 + 10) % 1 + 1) % 1;
+        if (abs(v - 0.092) < 0.017 || q < 0.2) return C.seam;
+        return mixC(C.shell, C.rim, mid ? 0.42 * (1 - abs(q * 2 - 1.2)) : 0.12);
+      } });
+    }
+  };
+
+  /* ── firefly ── */
+  const SWARM = 7;
+  /* dew: clear beads that catch the light */
+  const dew = {
+    count: 10, spread: 1.8,
+    move() {},
+    draw(p, x, y, t, c, P) { const g = 0.5 + 0.5 * sin(t * 2.4 + p.seed); c.block(x, y, 0.6, 0.46, P.dark ? [128, 190, 214] : [96, 158, 190], 0.9, 0.2); c.block(x - 1, y - 1.4, 0.26, 0.2, [255, 255, 255], 0.5 + 0.5 * g); }
+  };
+  /* a flash runs out over the grass from where you click, and each one answers as it passes */
+  const flash = {
+    size: 1, life: 1.9, over: true, curious: 0, reach: 1500,
+    draw(e, age, pen, P) {
+      const r = 60 + age * 900, a = (1 - age / 1.9) ** 1.6, n = Math.round(clamp(r / 16, 14, 64)), warm = P.dark ? [214, 240, 120] : [250, 214, 80];
+      if (age < 0.5) pen.halo(0, 0, 13, warm, (1 - age / 0.5) * 0.9);
+      for (let j = 0; j < n; j++) { const q = j / n * TAU; pen.halo(cos(q) * r, sin(q) * r, 3.4, warm, 0.5 * a); }
+    }
+  };
+  /* each of these is a little swarm; every light in it has its own path */
+  const blink = (t, own) => {
+    /* they start out of step, and every minute or so fall into time with one another */
+    const together = sstep(0.35, 0.85, 0.5 - 0.5 * cos(t * TAU / 56)), u = ((t / 2.7 + own * (1 - together)) % 1 + 1) % 1;
+    return u < 0.1 ? u / 0.1 : Math.exp(-(u - 0.1) * 6);
+  };
+  species.fireflies = {
+    food: dew, layer: 5, reach: 0.4, swarm: SWARM, effect: flash, kinds: [["yellow", "#d6ee6a"], ["amber", "#ffb84a"], ["blue", "#86d8ff"]],
+    name: "fireflies", size: [140, 190], depth: [0.9, 1], speed: [14, 22], crowd: 0.95, space: 0.8, wander: 1.2,
+    face: () => 0,
+    colours: P => P.dark
+      ? [{ glow: [206, 236, 92], hot: [252, 255, 206] }, { glow: [255, 176, 62], hot: [255, 240, 196] }, { glow: [104, 204, 255], hot: [226, 248, 255] }]
+      : [{ glow: [222, 206, 30], hot: [255, 240, 110] }, { glow: [250, 160, 34], hot: [255, 214, 120] }, { glow: [66, 176, 236], hot: [176, 230, 255] }],
+    make(f) { f.lit = -99; },
+    alarm(f, at) { f.lit = at; },
+    move(f, dt, aim, urge) { toward(f, aim, 1.2 + 2 * urge, dt, 1 + 2 * urge); return f.cruise * (1 + 4 * urge); },
+    draw(f, pen, C) {
+      for (let q = 0; q < SWARM; q++) {
+        const h = k => h2(f.seed + q * 41, k), t = pen.t, r = 0.18 + 0.62 * h(1), w = (0.16 + 0.3 * h(2)) * (h(3) < 0.5 ? 1 : -1);
+        const x = r * cos(t * w + h(4) * TAU) + 0.09 * sin(t * (0.9 + h(5)) + h(6) * 9), y = 0.85 * r * sin(t * w * 1.2 + h(4) * TAU) + 0.08 * cos(t * (1.1 + h(6)) + h(5) * 9);
+        const hit = t - f.lit - 0.12 * h(7) - r * 0.1, on = max(blink(t, h(8)), hit > 0 && hit < 4 ? min(1, hit * 14) * Math.exp(-hit * 1.3) * 1.25 : 0);
+        if (on > 0.05) pen.halo(x, y, 2.4 + 4.4 * min(1, on), C.glow, min(1, on) * 0.92);
+        pen.spark(x, y, on > 0.55 ? "*" : on > 0.15 ? "+" : ".", on > 0.1 ? mixC(C.glow, C.hot, min(1, on)) : pen.dark ? [70, 74, 60] : [96, 90, 70], on > 0.1 ? [120, 96, 30] : pen.dark ? [150, 150, 120] : [60, 56, 44], clamp(on * 1.2, pen.dark ? 0.16 : 0.5, 1));
+      }
+    }
+  };
+
+  /* ── fox ── */
+  const TRUNK = outline([[0.19, 0], [0.17, 0.085], [0.08, 0.108], [-0.05, 0.094], [-0.16, 0.112], [-0.23, 0.07], [-0.25, 0]], true);
+  const MASK = outline([[0.215, 0], [0.19, 0.026], [0.13, 0.044], [0.07, 0.115], [-0.02, 0.135], [-0.08, 0.09], [-0.095, 0]], true);
+  const EAR = outline([[-0.035, -0.035], [0.04, -0.02], [0.015, 0.075], [-0.03, 0.045]]);
+  const FLAKES = oval(1, 1);
+  /* mice: they scurry a little way, stop, and scurry on */
+  const mice = {
+    air: true, count: 5, spread: 2.2,
+    move(p, age, dt, K) { const s = p.seed, n = Math.floor(age * 1.1 + h2(s, 1)), go = (age * 1.1 + h2(s, 1)) % 1 < 0.45, a = h2(s, n + 5) * TAU; if (go) { p.a = a; p.x += cos(a) * 46 * K * dt; p.y += sin(a) * 46 * K * dt; } },
+    draw(p, x, y, t, c, P) {
+      const s = cos(p.a || 0) >= 0 ? 1 : -1, fur = P.dark ? [150, 134, 122] : [122, 104, 92], pink = [232, 160, 156];
+      c.text(x - s * 11, y + 1 + sin(t * 9 + p.seed), "~", pink, 0.95, 0.85); c.block(x, y, 1.25, 0.62, fur, 1, 0.3); c.block(x + s * 6.5, y + 0.6, 0.55, 0.42, mul(fur, 1.12), 1);
+      c.block(x + s * 4, y - 3.4, 0.36, 0.3, pink, 1); c.block(x + s * 7, y, 0.15, 0.12, [16, 14, 14], 1);
+    }
+  };
+  /* a snowball bursts where you click, and the nearest foxes trot over to see */
+  const snowball = {
+    size: 72, life: 4.2, calls: 2,
+    draw(e, age, pen, P) {
+      const white = P.dark ? [240, 246, 252] : [255, 255, 255], blue = P.dark ? [158, 184, 210] : [168, 188, 210], u = 1 - Math.exp(-age * 7), left = 1 - sstep(2.6, 4.2, age);
+      for (let j = 0; j < 11; j++) {
+        const h = q => h2(e.seed + j * 19, q), a = (j + h(1) * 0.8) / 11 * TAU, far = (0.55 + 0.7 * h(2)) * u, r = (0.1 + 0.13 * h(3)) * (0.5 + 0.5 * left);
+        if (left > 0.05) { pen.limb(cos(a) * far * 0.2, sin(a) * far * 0.17, cos(a) * far * 0.8, sin(a) * far * 0.7, 0.24 * left, 0.03, { c: mixC(blue, white, 0.35 + 0.6 * h(4)) }); if (j % 2) pen.shape(FLAKES, cos(a + 0.2) * far * 1.35, sin(a + 0.2) * far * 1.16, 0, r * 0.6, r * 0.55, { round: 0.6, c: white }); }
+      }
+      if (left > 0.05) pen.shape(FLAKES, 0, 0, 0, 0.36 * left + 0.06, 0.32 * left + 0.06, { round: 0.7, skin: (x, y) => noise(x * 5, y * 5, e.seed) > 0.62 ? blue : white });
+      if (age < 1.2) for (let j = 0; j < 26; j++) { const h = q => h2(e.seed + j * 7, q), a = h(1) * TAU, r = (0.8 + 1.5 * h(2)) * (1 - Math.exp(-age * 4)); pen.glyph(cos(a) * r, sin(a) * r * 0.86, h(3) > 0.5 ? "*" : ".", P.dark ? white : [120, 144, 172], 1 - age / 1.2); }
+    }
+  };
+  const DIG = 1.3;
+  species.foxes = {
+    food: mice, layer: 2, reach: 0.34, effect: snowball, kinds: [["red", "#d9682c"], ["arctic", "#e9eef2"], ["silver", "#6b7280"]],
+    name: "foxes", size: [176, 204], depth: [0.85, 1], speed: [38, 48], crowd: 0.3, space: 1.15, wander: 0.5,
+    high: f => f.high || 0, lift: 4, bob: f => 26 * (f.high || 0),
+    colours: P => [
+      { coat: [218, 106, 46], dark: [160, 66, 30], pale: [248, 238, 224], sock: P.dark ? [54, 42, 40] : [46, 34, 32], ear: [60, 40, 36] },
+      { coat: P.dark ? [232, 238, 244] : [238, 242, 246], dark: [168, 184, 200], pale: [255, 255, 255], sock: [180, 192, 206], ear: [120, 134, 150], rim: [146, 162, 182] },
+      { coat: [104, 112, 126], dark: [58, 62, 74], pale: [226, 230, 236], sock: P.dark ? [46, 48, 58] : [36, 38, 46], ear: [40, 42, 52] }
+    ],
+    make(f, r) { f.leap = -9; f.dig = -9; f.halt = 4 + 9 * r(); f.v = 0; f.steps = 0; },
+    move(f, dt, aim, urge, w, near) {
+      const L = f.L0, u = (w.t - f.leap) / 0.62, dug = w.t - f.dig;
+      if (u >= 0 && u < 1) {
+        /* the pounce: high, and down nose first */
+        f.high = 4 * u * (1 - u); f.air = true;
+        f.nx = lerp(f.x0, f.x1, u); f.ny = lerp(f.y0, f.y1, u);
+        return 0;
+      }
+      if (f.air) { f.air = false; f.high = 0; f.dig = w.t; w.ring(f, 1); return 0; }
+      f.high = 0;
+      if (dug < DIG) { f.v = 0; return 0; }
+      if (f.meal && near > L * 0.4 && near < L * 1.5 && abs(aim) < 0.2) {
+        const go = near - L * 0.24;
+        f.leap = w.t; f.x0 = f.nx; f.y0 = f.ny; f.x1 = clamp(f.nx + cos(f.a + aim) * go * w.K / w.vw, 0.02, 0.98); f.y1 = clamp(f.ny + sin(f.a + aim) * go * w.K / w.vh, 0.02, 0.98); f.a += aim;
+        return 0;
+      }
+      /* now and then it stops, one ear on the snow */
+      if (w.t > f.halt + 3.4) f.halt = w.t + 5 + 11 * h2(f.seed, Math.round(w.t));
+      const stand = urge < 0.1 && w.t > f.halt;
+      toward(f, stand ? 0 : aim, 1.1 + 3 * urge, dt, 0.6 + 2.6 * urge);
+      f.v = lerp(f.v, stand ? 0 : f.cruise * (1 + 2.7 * urge), min(1, dt * 4));
+      f.phase += f.v * dt / (L * 0.075);
+      /* a print each time a paw comes down */
+      const n = Math.floor(f.phase / PI * 1.6);
+      if (n !== f.steps) {
+        f.steps = n; const s = n % 2 ? 1 : -1, c = cos(f.a), q = sin(f.a);
+        for (const [px, py] of [[0.02, 0.045 * s]]) w.track(f.nx * w.vw + (c * px - q * py) * L * w.K, f.ny * w.vh + (q * px + c * py) * L * w.K);
+      }
+      return f.v;
+    },
+    draw(f, pen, C) {
+      const air = f.high || 0, dug = pen.t - f.dig, down = dug >= 0 && dug < DIG ? sstep(0, 0.1, dug) * (1 - sstep(DIG - 0.3, DIG, dug)) : 0, amp = clamp(f.v / 40, 0, 1.5) * 0.075;
+      const rim = (col, d, w) => C.rim && d < w ? C.rim : col;
+      both(s => {
+        const g = sin(f.phase + (s > 0 ? 0 : PI)) * amp, fore = 0.17 + g + 0.16 * air, hind = -0.18 - g - 0.2 * air;
+        pen.limb(0.1, s * 0.06, fore, s * 0.128, 0.034, 0.028, { skin: q => q > 0.45 ? C.sock : C.coat });
+        pen.limb(-0.15, s * 0.07, hind, s * 0.138, 0.042, 0.028, { skin: q => q > 0.45 ? C.sock : C.coat });
+      });
+      /* the brush: swings as it walks, and wags hard while it digs */
+      const wag = down > 0.2 ? 0.55 * sin(pen.t * 15) : 0.34 * sin(f.phase * 0.5) + 0.2 * sin(pen.t * 1.4 + f.seed) - clamp(f.turn, -1, 1) * 0.4;
+      const tail = [[-0.22, 0], [-0.31, 0.03 * wag], [-0.42, 0.12 * wag], [-0.53, 0.26 * wag], [-0.61, 0.38 * wag]], wide = [0.035, 0.078, 0.1, 0.078, 0.02];
+      for (let j = 0; j < 4; j++) pen.limb(tail[j][0], tail[j][1], tail[j + 1][0], tail[j + 1][1], wide[j], wide[j + 1], { skin: (q, v) => j === 3 || (j === 2 && q > 0.55) ? C.pale : abs(v) > 0.8 ? (C.rim || C.dark) : C.coat });
+      const x0 = -0.03 * down;
+      pen.shape(TRUNK, x0, 0, 0, 1 - 0.18 * down, 1, { round: 0.08, skin: (a, b, d) => rim(abs(b) < 0.02 && a < 0.14 ? C.dark : d < 0.014 ? mixC(C.coat, C.pale, 0.4) : C.coat, d, 0.014) });
+      if (down > 0.25) {
+        /* head under: a collar of thrown snow, and flakes still coming down */
+        const white = pen.dark ? [238, 244, 250] : [255, 255, 255], shade = [170, 190, 212];
+        for (let j = 0; j < 7; j++) { const a = (j / 6 - 0.5) * 3.4, r = (0.13 + 0.05 * h2(f.seed, j)) * down; pen.shape(FLAKES, 0.2 + cos(a) * r, sin(a) * r * 1.15, 0, 0.055, 0.05, { round: 0.6, c: j % 2 ? white : shade }); }
+        for (let j = 0; j < 12; j++) { const h = q => h2(f.seed + j, q), a = (h(1) - 0.5) * 3.6, r = 0.16 + 0.34 * h(2) * min(1, dug * 3); pen.glyph(0.2 + cos(a) * r, sin(a) * r, h(3) > 0.5 ? "*" : ".", pen.dark ? white : [120, 144, 172], down * (1 - dug / DIG)); }
+        return;
+      }
+      const look = clamp(f.turn, -1, 1) * 0.06 + (f.v < 6 ? 0.045 * sin(pen.t * 0.9 + f.seed) : 0), hx = 0.25 + 0.03 * air;
+      pen.limb(0.15, 0, hx, look, 0.066, 0.06, { c: C.coat });
+      pen.shape(MASK, hx, look, look * 2.4, 1, 1, { round: 0.06, skin: (a, b, d) => a > 0.175 ? [28, 24, 26] : rim(a > 0.0 && abs(b) > 0.03 + 0.38 * max(0, 0.11 - a) ? C.pale : a > 0.13 ? mixC(C.coat, C.dark, 0.3) : C.coat, d, 0.013) });
+      both(s => pen.shape(EAR, hx - 0.03, look + s * 0.082, s * 0.1, 1.25, s * 1.25, { round: 0.03, skin: (a, b, d) => d > 0.014 ? C.ear : C.rim || C.dark }));
+      both(s => pen.eye(hx + 0.075, look + s * 0.055, C.pale));
+    }
+  };
+
   /*
    * ── where they live ──
    * `beach`, `meadow` and `sky` are asked for every open cell: they get its place, how much
@@ -533,6 +837,7 @@
   const LILY = oval(1, 1), REED = outline([[0, 0.012], [0.3, 0.035], [0.7, 0.028], [1, 0]], true);
   const SCALLOP = outline([[-0.45, 0.1], [-0.3, 0.2], [0.1, 0.5], [0.42, 0.38], [0.5, 0]], true);
   const STARFISH = outline(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.36 : 1; return [r * cos(i / 10 * TAU), r * sin(i / 10 * TAU)]; }));
+  const BOUGHS = outline(Array.from({ length: 22 }, (_, i) => { const r = i % 2 ? 0.72 : 1; return [r * cos(i / 22 * TAU), r * sin(i / 22 * TAU)]; }));
   const shore = (x, s) => s.vh * 0.17 + 34 * s.K * (noise(x / 210, 3, 41) - 0.5) + 16 * s.K * sin(s.t * 0.55) + 7 * s.K * sin(x / 95 + s.t * 0.4);
   global.AsciiKoi.scenery = {
     beach(P, s) {
@@ -578,6 +883,58 @@
         s.put(x + sway * 14 * s.K, y, (15 + 8 * h(3)) * s.K, h(6) * TAU + sway * 0.4, 1);
         for (let q = 0; q < petals; q++) pen.shape(PETAL, 0, 0, q / petals * TAU, 1, 1.25, { round: 0.2, skin: (u, v, d) => d < 0.05 ? mul(hue, 0.8) : hue });
         pen.shape(HEART, 0, 0, 0, 1.7, 1.7, { round: 0.3, c: h(4) > 0.25 && h(4) < 0.5 ? [186, 104, 40] : [248, 196, 66] });
+      }
+    },
+    snow(P, s) {
+      /* soft drifts, lit from the upper left, blue in the hollows, with a glint here and there */
+      const lit = P.dark ? [214, 228, 242] : [255, 255, 255], low = P.dark ? [92, 124, 158] : [176, 196, 220], hill = (x, y) => noise(x / 260, y / 150, 19) * 0.7 + noise(x / 90, y / 60, 44) * 0.3;
+      return (x, y, c, r, dim, plot) => {
+        const X = x / s.K * 1.85, Y = y / s.K * 1.85, slope = clamp(0.5 + (hill(X, Y) - hill(X - 30, Y - 26)) * 3.6, 0, 1), h = h2(c, r), tw = sin(s.t * 1.6 + h * 4000);
+        const glint = h < 0.02 && tw > 0.3;
+        plot(mixC(low, lit, slope), (P.dark ? 0.2 + 0.2 * slope : 0.46 - 0.2 * slope) * dim, glint ? "*" : h < 0.1 ? "." : slope < 0.3 ? "~" : "-", P.dark ? [255, 255, 255] : [128, 152, 184], glint ? (tw - 0.3) * dim : h < 0.1 ? 0.3 * dim : slope < 0.24 ? 0.22 * dim : 0);
+      };
+    },
+    /* the colour of a paw print */
+    print: (P, place) => place === "snow" ? (P.dark ? [30, 54, 82] : [128, 152, 188]) : P.dark ? [84, 66, 44] : [150, 118, 74],
+    firs(pen, P, s) {
+      /* young firs seen from above, tier on tier, loaded with snow; the wind only just moves them */
+      [[0.05, 0.2, 1], [0.95, 0.13, 1.15], [0.03, 0.8, 1.2], [0.97, 0.72, 0.95], [0.26, 0.02, 0.8], [0.72, 0.985, 0.9]].forEach(([X, Y, k], j) => {
+        s.put(X * s.vw, Y * s.vh, 78 * k * s.K, j * 1.1 + 0.02 * sin(s.t * 0.8 + j), 2);
+        for (let q = 0; q < 4; q++) {
+          const r = 1 - q * 0.24, leaf = mixC(P.dark ? [30, 78, 66] : [58, 116, 92], P.dark ? [64, 122, 88] : [98, 152, 112], q / 3), white = P.dark ? [226, 236, 246] : [250, 252, 255];
+          pen.shape(BOUGHS, 0, 0, q * 0.17, r, r, { round: 0.12, light: 0.8 + 0.12 * q, skin: (u, v, d) => noise(u * 6 + q * 3, v * 6, j) > 0.6 - 0.04 * q ? white : d < 0.06 ? mul(leaf, 0.74) : leaf });
+        }
+      });
+    },
+    snowfall(pen, P, s) {
+      const n = Math.round(clamp(s.vw * s.vh / 15000, 24, 150)), H = s.vh + 40, col = P.dark ? [244, 248, 252] : [116, 142, 176];
+      for (let j = 0; j < n; j++) {
+        const h = q => h2(j * 37 + 9, q), v = 20 + 34 * h(1), y = (h(2) * H + s.t * v) % H - 20, x = ((h(3) * (s.vw + 60) + s.t * 7 + 16 * sin(s.t * (0.4 + h(4)) + j)) % (s.vw + 60)) - 30;
+        pen.glyph(x, y, h(1) > 0.72 ? "*" : h(1) > 0.35 ? "+" : ".", col, 0.35 + 0.5 * h(1));
+      }
+    },
+    ice(x, y, K) {
+      /* long cracks, and the odd frozen bubble */
+      const a = noise(x / (150 * K), y / (110 * K), 71), b = noise(x / (90 * K), y / (120 * K), 37), h = h2(Math.round(x), Math.round(y));
+      return abs(a - 0.5) < 0.008 ? "/" : abs(b - 0.52) < 0.007 ? "\\" : h < 0.006 ? "o" : h < 0.02 ? "." : "";
+    },
+    night(P, s) {
+      /* long grass after dark: barely there until something lights it */
+      const deep = P.dark ? [18, 52, 44] : [132, 164, 142], tip = P.dark ? [62, 112, 78] : [70, 112, 84];
+      return (x, y, c, r, dim, plot) => {
+        const h = h2(c, r), d = noise(x / 130, y / 110, 53) * 0.65 + noise(x / 40, y / 34, 28) * 0.35, wind = noise(x / 230 - s.t * 0.2, y / 260, 14);
+        const g = h2(r, c) < 0.2 ? "'" : wind > 0.58 ? "/" : wind > 0.42 ? "|" : "\\", grows = h < 0.3 + 0.6 * sstep(0.3, 0.7, d);
+        plot(mixC(deep, tip, 0.25 * d), (0.2 + 0.26 * sstep(0.35, 0.7, d)) * dim, g, mixC(deep, tip, 0.4 + 0.6 * h), grows ? (P.dark ? 0.5 : 0.55) * dim : 0);
+      };
+    },
+    mushrooms(pen, P, s) {
+      const n = Math.round(clamp(s.vw * s.vh / 130000, 5, 14));
+      for (let j = 0; j < n; j++) {
+        const h = q => h2(j * 83 + 21, q), x = ((j * 0.618034 + 0.31) % 1) * s.vw, y = ((j * 0.754878 + 0.12) % 1) * s.vh, red = h(1) < 0.6, cap = red ? [176, 54, 48] : [158, 120, 82];
+        for (let q = 0; q < 1 + Math.floor(h(2) * 3); q++) {
+          s.put(x + (h(q + 5) - 0.5) * 62 * s.K, y + (h(q + 9) - 0.5) * 50 * s.K, (12 + 11 * h(q + 13)) * s.K, h(q + 3) * TAU, 1);
+          pen.shape(LILY, 0, 0, 0, 1, 0.92, { round: 0.6, light: P.dark ? 0.72 : 1, skin: (u, v) => noise(u * 3.2 + j, v * 3.2, q + 7) > 0.64 ? [236, 226, 208] : cap });
+        }
       }
     },
     sky(P, s) {

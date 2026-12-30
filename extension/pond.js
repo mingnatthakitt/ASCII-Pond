@@ -155,7 +155,13 @@
    * pixel grid; paint() returns null once the context is lost. In each case
    * the pond paints the cells itself, as it always did.
    */
-  const GLYPHS = Array.from({ length: 94 }, (_, j) => 33 + j).concat(183, 176);
+  const GLYPHS = Array.from({ length: 94 }, (_, j) => 33 + j).concat(183, 176, 127);
+  /* one character of the grid; the spare code 127 is an animal's eye, a dot drawn by hand as fonts do not agree on one */
+  const BEAD = 127;
+  function letter(c, code, x, y, cw) {
+    if (code !== BEAD) return c.fillText(String.fromCharCode(code), x, y);
+    c.beginPath(); c.arc(x, y, cw * 0.27, 0, 6.2832); c.fill();
+  }
   /*
    * A browser draws a glyph heavier or lighter by the colour of the ink (white
    * text comes out bolder than black), in a few steps. Which step a colour gets
@@ -213,7 +219,7 @@ void main() {
   if (g > 0.0) { code = texelFetch(inkCode, at, 0).r; paint = texelFetch(ink, at, 0).bgr; a = g; }
   else if (!(t > 0.0)) { a = texelFetch(markA, at, 0).r; code = texelFetch(markCode, at, 0).r; }
   if (a > 0.0 && code != 32u) {
-    int k = code < 127u ? int(code) - 32 : code == 183u ? 95 : code == 176u ? 96 : 0;
+    int k = code < 127u ? int(code) - 32 : code == 183u ? 95 : code == 176u ? 96 : code == 127u ? 97 : 0;
     ivec2 in_ = ivec2(int(x - floor(float(c) * cell.x)), int(y - floor(float(r) * cell.y)));
     ivec3 q = ivec3(paint * 255.0 + 0.5) >> 5;
     int ph = int(texelFetch(weight, ivec2(q.r + q.g * 8 + q.b * 64, 0), 0).r) * phase.x * phase.y + c % phase.x + (r % phase.y) * phase.x;
@@ -257,7 +263,9 @@ void main() {
     texture(11, 512, 1, "byte"); fill(11, 512, 1, "byte", W.of);
     let ok = false, stale = true, G = null;
     /* a web font that arrives later changes the glyphs: draw the atlas again */
-    document.fonts?.addEventListener?.("loadingdone", () => { stale = true; });
+    const freshen = () => { stale = true; };
+    document.fonts?.addEventListener?.("loadingdone", freshen);
+    const free = () => { document.fonts?.removeEventListener?.("loadingdone", freshen); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
 
     /* how many cells until the grid falls on the same fraction of a pixel again (1 at a whole zoom), or 0 if not within eight */
     const period = v => { for (let n = 1; n <= 8; n++) if (Math.abs(n * v - Math.round(n * v)) < 1e-6) return n; return 0; };
@@ -301,7 +309,7 @@ void main() {
         c.save();
         c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(x, y, sw, sh); c.clip();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c.fillText(String.fromCharCode(code), (x + frac(u * cw * dpr)) / dpr + cw / 2, (y + frac(v * ch * dpr)) / dpr + ch / 2);
+        letter(c, code, (x + frac(u * cw * dpr)) / dpr + cw / 2, (y + frac(v * ch * dpr)) / dpr + ch / 2, cw);
         c.restore();
       }); });
       texture(10);
@@ -318,7 +326,7 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       return cv;
     }
-    return { fit, paint, get ready() { return ok && !gl.isContextLost(); } };
+    return { fit, paint, free, get ready() { return ok && !gl.isContextLost(); } };
   }
 
   /*
@@ -345,8 +353,11 @@ void main() {
     const speciesOf = names => { const m = [].concat(names || []).filter(n => n === "koi" || global.AsciiKoi.species[n]).map(n => global.AsciiKoi.species[n] || null); return m.length ? m : [null]; };
     let mix = speciesOf(opts.animals || opts.animal);
     /* the settings: how many, how big and how fast against the usual, cells against the usual, and the colours and koi patterns left out */
-    const set = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, ...opts.settings };
+    const set = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, power: "full", ...opts.settings };
     const POOL = 40;
+    /* how much work a second it may take: ms between frames when busy and when calm, and the most device pixels per pixel */
+    const POWER = { full: [12, 30, 4], balanced: [24, 48, 2], saver: [42, 80, 1.5] };
+    const power = () => POWER[set.power] || POWER.full;
     const effects = [], rings = [], drops = [], food = [], bubbles = [];
     /* events for a film: { at, fn } run when the simulation passes them */
     const plan = [];
@@ -380,7 +391,7 @@ void main() {
     /* gives each animal a colour (and each koi a pattern) from those switched on */
     function dress() {
       for (const f of fish) {
-        if (f.sp) { const all = f.sp.kinds.map(k => k[0]), on = allowed(f.sp.name, all); f.scheme = all.indexOf(on[f.j % on.length]); continue; }
+        if (f.sp) { const all = f.sp.kinds.map(k => k[0]), on = allowed(f.sp.name, all); f.scheme = all.indexOf(on[Math.floor(f.j / (f.sp.family || 1)) % on.length]); continue; }
         const on = allowed("koi", COLOURS), patterns = allowed("patterns", ["kohaku", "sanke", "tancho"]), own = varietyOf(f.j);
         f.colour = on[f.j % on.length];
         const variety = patterns.includes(own) ? own : patterns[f.j % patterns.length];
@@ -389,7 +400,7 @@ void main() {
     }
 
     function size(w, h) {
-      dpr = opts.dpr ? opts.dpr() : Math.min(4, global.devicePixelRatio || 1);
+      dpr = opts.dpr ? opts.dpr() : Math.min(power()[2], global.devicePixelRatio || 1);
       vw = w; vh = h;
       cw = Math.max(5, Math.round(clamp(Math.round(vw / 150), 7, 10) * set.cell)); ch = cw + (cw < 7 ? 2 : 3); K = 1.85 * clamp(vw / 1000, 0.62, 1) * set.size;
       canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
@@ -567,6 +578,11 @@ void main() {
         ? classify(S, D / L, past / L, flareL, cosL, sinL, ahead / L, Math.abs(cross) / len / L)
         : classify(S, D / L, past / L, flareR, cosR, sinR, ahead / L, Math.abs(cross) / len / L);
     }
+    /* an eye: the cell keeps its colour, and a round dot in a deep shade of it sits in the middle */
+    function bead(i, a) {
+      const n = tileRGB[i];
+      glyphRGB[i] = pack(mixC([n >> 16, (n >> 8) & 255, n & 255], P.eye, 0.86)); glyphA[i] = 0.92 * a; glyphCode[i] = BEAD;
+    }
     const lineGlyph = (dx, dy) => { const d = Math.hypot(dx, dy) || 1; return Math.abs(dy) < 0.38 * d ? "-" : Math.abs(dx) < 0.38 * d ? "|" : dx * dy > 0 ? "\\" : "/"; };
 
     function rasterize(f, dimAt) {
@@ -614,6 +630,7 @@ void main() {
             hits++;
           }
           if (!hits) continue;
+          if (kind === 3) kind = 1;
           const cover = hits / 5, i = r * cols + c, dim = dimAt(x + cw / 2, y + ch / 2);
           const side = v >= 0 ? 1 : -1;
           let tile = null, tA = 0, g = " ", gC = null, gA = 0;
@@ -631,17 +648,14 @@ void main() {
             /* where the caustic net crosses a koi's back, its scales glint */
             const gl = sstep(0.62, 0.96, caus(x + cw / 2, y + ch / 2)) * nz;
             const lit = clamp(0.76 + 0.26 * nz + 0.2 * (nxs * lx + nys * ly) + 0.3 * gl, 0.62, 1.34);
-            const sk = kind === 3 ? null : skin(f, s, v / L, across);
-            const base = kind === 3 ? P.eye : sk === 1 ? Kc.red : sk === 2 ? Kc.black : Kc.white;
+            const sk = skin(f, s, v / L, across);
+            const base = sk === 1 ? Kc.red : sk === 2 ? Kc.black : Kc.white;
             tile = mul(base, lit); tA = (cover >= 0.6 ? 1 : cover * 1.4) * alphaBase;
             /* The koi's back as the title takes it on, before the dimming under the title: the red saddles most, then white or black by the theme. */
-            if (kind !== 3) { tintRGB[i] = pack(tile); tintA[i] = tA * (sk === 1 ? 1 : sk === 2 ? (P.dark ? 0.4 : 0.6) : (P.dark ? 0.7 : 0.25)) * (1 + 0.6 * gl); }
-            if (kind === 3) { g = "o"; gC = Kc.white; gA = 0.95 * alphaBase; }
-            else {
-              const idx = clamp(1 + Math.round((1.08 - lit) / 0.46 * 6) + (kind === 4 ? 2 : 0), 1, RAMP.length - 1);
-              g = RAMP[idx]; gC = mul(base, P.dark ? (sk === 0 ? 0.55 : 1.35) : 0.5); gA = 0.62 * alphaBase;
-              if (gl > 0.5 && kind !== 4) { g = "*"; gC = mixC(base, [255, 255, 255], 0.75); gA = (0.45 + 0.4 * gl) * alphaBase; }
-            }
+            tintRGB[i] = pack(tile); tintA[i] = tA * (sk === 1 ? 1 : sk === 2 ? (P.dark ? 0.4 : 0.6) : (P.dark ? 0.7 : 0.25)) * (1 + 0.6 * gl);
+            const idx = clamp(1 + Math.round((1.08 - lit) / 0.46 * 6) + (kind === 4 ? 2 : 0), 1, RAMP.length - 1);
+            g = RAMP[idx]; gC = mul(base, P.dark ? (sk === 0 ? 0.55 : 1.35) : 0.5); gA = 0.62 * alphaBase;
+            if (gl > 0.5 && kind !== 4) { g = "*"; gC = mixC(base, [255, 255, 255], 0.75); gA = (0.45 + 0.4 * gl) * alphaBase; }
             if (cover >= 0.6) {
               const si = (r + sdr) * cols + (c + sdc);
               if (r + sdr < rows && c + sdc < cols) shade[si] = Math.max(shade[si], (P.dark ? 0.55 : 0.22) * (0.5 + 0.5 * depth) * dim * f.seen);
@@ -652,18 +666,26 @@ void main() {
           if (gC) { glyphRGB[i] = pack(gC); glyphA[i] = gA * dim; glyphCode[i] = g.charCodeAt(0); }
         }
       }
+      /* the eyes go in last, one cell each side, so a koi never shows a pair on one side or none */
+      const hl = arc[1] || 1, hx1 = (spine[2] - spine[0]) / hl, hy1 = (spine[3] - spine[1]) / hl;
+      for (const side of [1, -1]) {
+        const back = L * 0.07, out = side * halfW(0.07) * 0.64 * L;
+        const c = Math.floor((spine[0] + hx1 * back - hy1 * out) / cw), r = Math.floor((spine[1] + hy1 * back + hx1 * out) / ch), i = r * cols + c;
+        if (c >= 0 && r >= 0 && c < cols && r < rows && tileA[i]) bead(i, alphaBase * dimAt((c + 0.5) * cw, (r + 0.5) * ch));
+      }
     }
 
     /* ── creatures: the other animals ── */
     /*
      * Where the animals of the mix live: "under" the water (koi, jellyfish), at its "surface"
-     * (frogs, dragonflies), on a "beach", in a "meadow", or in the "sky" with the pond far below.
+     * (frogs, dragonflies, ducks), on a "beach", in the "snow", in a "meadow", in long grass at
+     * "night", or in the "sky" with the pond far below.
      * In a mix the wettest place wins, and the others fly over it.
      */
     let place = "under";
-    const has = name => mix.some(s => (s ? s.name : "koi") === name), dry = () => place === "beach" || place === "meadow";
+    const has = name => mix.some(s => (s ? s.name : "koi") === name), dry = () => place !== "under" && place !== "surface" && place !== "sky";
     function settle() {
-      place = has("koi") || has("jellyfish") ? "under" : !set.scenery || has("frogs") || has("dragonflies") ? "surface" : has("crabs") ? "beach" : has("butterflies") ? "meadow" : "sky";
+      place = has("koi") || has("jellyfish") || has("turtles") ? "under" : !set.scenery || has("frogs") || has("dragonflies") || has("ducks") ? "surface" : has("crabs") ? "beach" : has("foxes") ? "snow" : has("butterflies") ? "meadow" : has("fireflies") ? "night" : "sky";
     }
     /* above the water nothing gets the dancing light of the pond bed */
     let still = false;
@@ -672,9 +694,12 @@ void main() {
 
     /* lily pads: big ones for the frogs to sit on, small ones with a flower; each new one takes the emptiest spot */
     let pads = [], padKey = "";
+    /* paw prints, oldest first, until the snow or the sand has filled them */
+    let tracks = [];
+    const FILL = 20;
     function layPads() {
       const frogs = set.scenery && has("frogs") ? fish.slice(0, count()).filter(f => f.sp && f.sp.name === "frogs").length : 0;
-      const small = set.scenery && (frogs || has("dragonflies")) ? 3 : 0, key = [vw, vh, K, frogs, small].join();
+      const baskers = set.scenery && has("turtles") ? 3 : 0, small = set.scenery && (frogs || baskers || has("dragonflies")) ? 3 : 0, key = [vw, vh, K, frogs, baskers, small].join();
       if (key === padKey) return;
       padKey = key; pads = [];
       const boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
@@ -690,7 +715,7 @@ void main() {
         }
         if (best) pads.push(best);
       };
-      const big = frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0;
+      const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + baskers;
       for (let i = 0; i < big; i++) add(i, (61 + 10 * h2(i, 31)) * K, false);
       for (let i = 0; i < small; i++) add(200 + i, (30 + 6 * h2(i, 33)) * K, true);
     }
@@ -716,9 +741,22 @@ void main() {
         }
         ground.fill(0);
       }
+      const at = (x, y) => { const c = Math.floor(x / cw), r = Math.floor(y / ch); return c < 0 || r < 0 || c >= cols || r >= rows ? -1 : r * cols + c; };
+      if (dry()) for (const p of tracks) {
+        const i = at(p.x, p.y), left = 1 - (t - p.born) / FILL;
+        if (i >= 0 && left > 0) plot(i, art.print(P, place), Math.min(1, left * 1.6) * (P.dark ? 0.62 : 0.5) * dimAt(p.x, p.y), ".", P.dot, 0);
+      }
+      ground.fill(0);
       const put1 = (x, y, size, a, cast) => stage(x, y, size, a, cast, solid);
       if (place === "beach") art.shells(pen, P, { t, vw, vh, K, put: put1 });
       if (place === "meadow") art.flowers(pen, P, { t, vw, vh, K, put: put1 });
+      if (place === "snow") art.firs(pen, P, { t, vw, vh, K, put: put1 });
+      if (place === "night") art.mushrooms(pen, P, { t, vw, vh, K, put: put1 });
+      /* foxes over a pond walk on its ice */
+      if (has("foxes") && !dry()) for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
+        if (tileA[i] > 0 || glyphA[i] > 0) continue;
+        const g = art.ice(c * cw, r * ch, K); if (g) plot(i, null, 0, g, P.dot, (P.dark ? 0.34 : 0.3) * dimAt(c * cw, r * ch));
+      }
       if (pads.length) {
         floatPads();
         for (const p of pads) {
@@ -731,7 +769,7 @@ void main() {
     }
 
     /* what lies on the bottom, swims, floats, flutters or soars, from below to above */
-    const layer = f => f.sp ? f.sp.layer : 1;
+    const layer = f => !f.sp ? 1 : f.sp.tier ? f.sp.tier(f) : f.sp.layer;
     const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
     function newCreature(kind, i, j) {
       const r = seeded(kind.name + i), seed = i * 97 + 13;
@@ -748,9 +786,13 @@ void main() {
     }
     const world = {
       get t() { return t; }, get K() { return K; },
+      /* the one it follows: the animal of its kind n before it */
+      lead(f, n) { const o = fish[fish.indexOf(f) - n * mix.length]; return o && o.sp === f.sp && o.seen > 0 ? o : null; },
+      track(x, y) { if (place !== "snow" && place !== "beach") return; tracks.push({ x, y, born: t }); while (tracks.length > 700 || (tracks[0] && t - tracks[0].born > FILL)) tracks.shift(); },
+      get place() { return place; },
       get pads() { return pads; }, get vw() { return vw; }, get vh() { return vh; },
       /* is nobody on this pad, or on the way to it? */
-      free(j, f) { return !pads[j].bloom && !fish.some(o => o !== f && o.seen > 0 && (o.pad === j || o.goal === j)); },
+      free(j, f) { return !pads[j].bloom && !fish.some(o => o !== f && o.sp && o.sp.perches && o.seen > 0 && (o.pad === j || o.goal === j)); },
       /* is there room for it `far` ahead? */
       clear(f, far) {
         const x = headX(f) + Math.cos(f.a) * far * K, y = headY(f) + Math.sin(f.a) * far * K;
@@ -797,11 +839,16 @@ void main() {
         const speed = kind.move(f, dt, aim, urge, world, f.meal ? Math.hypot(f.meal.x - hx, f.meal.y - hy) / k : Infinity);
         let dx = Math.cos(f.a) * speed * dt, dy = Math.sin(f.a) * speed * dt;
         /* they keep a little room between them, so each one reads on its own */
-        if (f.seen > 0 && !f.meal && urge < 0.5) for (let j = 0; j < fish.length; j++) {
+        if (f.seen > 0 && kind.space && !f.meal && urge < 0.5) for (let j = 0; j < fish.length; j++) {
           const o = fish[j];
           if (o === f || !(o.seen > 0) || layer(o) !== layer(f)) continue;
           const ox = (hx - headX(o)) / k, oy = (hy - headY(o)) / k, d = Math.hypot(ox, oy) || 1, near = (f.L0 + o.L0) * 0.5 * kind.space;
           if (d < near) { const push = (1 - d / near) * 95 * dt; dx += ox / d * push; dy += oy / d * push; }
+        }
+        /* swimmers on the surface go round the lily pads */
+        if (kind.skirts) for (const p of pads) {
+          const ox = hx - p.x, oy = hy - p.y, d = Math.hypot(ox, oy) || 1, near = p.r + f.L0 * 0.45 * k;
+          if (d < near) { const push = (1 - d / near) * 260 * dt, way = ox * Math.sin(f.a) < oy * Math.cos(f.a) ? -1.1 : 1.1; dx += (ox - oy * way) / d * push; dy += (oy + ox * way) / d * push; }
         }
         f.nx += dx * k / zw; f.ny += dy * k / zh;
         /* out of sight once the tail has gone; it comes in again head first, so from closer by */
@@ -945,24 +992,50 @@ void main() {
         if (!tileA[i] && !glyphA[i]) touched.push(i);
         glyphRGB[i] = pack(col); glyphA[i] = a * aBase * dimOf((c + 0.5) * cw, (r + 0.5) * ch); glyphCode[i] = g.charCodeAt(0);
       },
-      /* one cell: a dark eye with a light ring, like the koi's */
-      eye(x, y, ring, dark = P.eye) {
+      /* light falling on the pond: open cells glow, and whatever is there already takes on its colour */
+      halo(x, y, r, col, a) {
+        const X = fx + (fc * x - fs * y) * U, Y = fy + (fs * x + fc * y) * U, R = r * cw;
+        const k0 = Math.max(0, Math.floor((X - R) / cw)), k1 = Math.min(cols - 1, Math.floor((X + R) / cw)), r0 = Math.max(0, Math.floor((Y - R) / ch)), r1 = Math.min(rows - 1, Math.floor((Y + R) / ch));
+        const mix2 = (n, u) => pack(mixC([n >> 16, (n >> 8) & 255, n & 255], col, u));
+        for (let q = r0; q <= r1; q++) for (let c = k0; c <= k1; c++) {
+          const px = (c + 0.5) * cw, py = (q + 0.5) * ch, u = 1 - Math.hypot(px - X, py - Y) / R;
+          if (u <= 0) continue;
+          const l = u * u * a * aBase * dimOf(px, py), i = q * cols + c;
+          if (l < 0.015) continue;
+          if (!tileA[i] && !glyphA[i]) touched.push(i);
+          if (tileA[i] > 0) { tileRGB[i] = mix2(tileRGB[i], Math.min(0.85, l * 1.1)); tileA[i] = Math.min(1, tileA[i] + l * 0.6); } else { tileRGB[i] = pack(col); tileA[i] = l * 0.62; }
+          if (glyphA[i] > 0) { glyphRGB[i] = mix2(glyphRGB[i], Math.min(0.9, l * 1.4)); glyphA[i] = Math.min(1, glyphA[i] + l * 0.7); }
+        }
+      },
+      /* one bright cell */
+      spark(x, y, g, col, ink, a) {
+        const X = fx + (fc * x - fs * y) * U, Y = fy + (fs * x + fc * y) * U, c = Math.floor(X / cw), r = Math.floor(Y / ch), i = r * cols + c;
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return;
+        if (!tileA[i] && !glyphA[i]) touched.push(i);
+        const d = dimOf(X, Y) * aBase;
+        tileRGB[i] = pack(col); tileA[i] = Math.max(tileA[i], a * d); glyphRGB[i] = pack(ink); glyphA[i] = Math.max(0.4, a) * d; glyphCode[i] = g.charCodeAt(0);
+        tintRGB[i] = pack(col); tintA[i] = a * 0.8 * d;
+      },
+      /* one cell: a small soft bead on the animal's own colour; `bare` is that colour where there is no body under it, `clear` says the eye always stands off the body */
+      eye(x, y, bare, clear) {
         const c = Math.floor((fx + (fc * x - fs * y) * U) / cw), r = Math.floor((fy + (fs * x + fc * y) * U) / ch), i = r * cols + c;
         if (c < 0 || r < 0 || c >= cols || r >= rows) return;
         if (!tileA[i] && !glyphA[i]) touched.push(i);
         const dim = dimOf((c + 0.5) * cw, (r + 0.5) * ch);
-        tileRGB[i] = pack(dark); tileA[i] = aBase * dim; glyphRGB[i] = pack(ring); glyphA[i] = 0.95 * aBase * dim; glyphCode[i] = 111;
+        if (clear || tileA[i] < 0.5 * aBase * dim) { tileRGB[i] = pack(bare); tileA[i] = aBase * dim; }
+        bead(i, aBase * dim);
       }
     };
     function drawCreature(f, dimAt) {
       const kind = f.sp, depth = lerp(f.depth, 1, f.rise * 0.85), high = kind.high ? kind.high(f) : 0, lift = kind.lift || 3;
-      still = dry() || kind.layer >= 2;
+      still = dry() || layer(f) >= 2;
       dimOf = dimAt; aBase = (P.dark ? 0.88 : 0.94) * (0.6 + 0.4 * depth) * f.seen;
       U = f.L0 * K * (1 + 0.14 * high);
       const face = kind.face ? kind.face(f) : f.a;
       fx = headX(f); fy = headY(f) - (kind.bob ? kind.bob(f, t) * K : 0); fc = Math.cos(face); fs = Math.sin(face);
       /* the higher above the water, the farther off and the fainter the shadow */
       castC = 1 + Math.round(depth * 2 + high * lift * 9 / cw); castR = 1 + Math.round(depth + high * lift * 9 / cw);
+      if (kind.afloat) castC = castR = 1;
       castA = (P.dark ? 0.55 : 0.22) * (0.5 + 0.5 * depth) * (1 - 0.35 * high) * f.seen;
       kind.draw(f, pen, P.creatures[kind.name][f.scheme], P);
     }
@@ -973,7 +1046,9 @@ void main() {
     function startle(x, y, reach, curious = 2) {
       const near = fish.slice(0, count()).map(f => ({ f, d: Math.hypot(headX(f) - x, headY(f) - y), hx: headX(f), hy: headY(f) })).sort((a, b) => a.d - b.d);
       near.forEach(({ f, d, hx, hy }, i) => {
-        if (d < reach) { f.flee = Math.max(f.flee, 1 - d / reach * 0.7); f.fleeA = Math.atan2(hy - y, hx - x); }
+        /* some do something else than flee */
+        if (d < reach && f.sp && f.sp.alarm) f.sp.alarm(f, t + d / (900 * K), t);
+        else if (d < reach) { f.flee = Math.max(f.flee, 1 - d / reach * 0.7); f.fleeA = Math.atan2(hy - y, hx - x); }
         if (i < curious) { f.seekX = x + (i ? 1 : -1) * 34 * K; f.seekY = y; f.seekFrom = t + 1.3 + i * 0.5; f.seekUntil = f.seekFrom + 3.5; }
       });
     }
@@ -988,7 +1063,7 @@ void main() {
           /* it draws them near: each to its own side of the spot */
           fish.slice(0, count()).filter(f => f.sp === kind).map(f => ({ f, d: Math.hypot(headX(f) - x, headY(f) - y) })).sort((a, b) => a.d - b.d).slice(0, kind.effect.calls)
             .forEach(({ f }, i) => { const a = i * 2.1 + x; f.seekX = x + Math.cos(a) * 118 * K; f.seekY = y + Math.sin(a) * 118 * K; f.seekFrom = t + 0.3 + i * 0.25; f.seekUntil = f.seekFrom + 5; });
-        } else startle(x, y, 330 * K, kind.effect.curious);
+        } else startle(x, y, (kind.effect.reach || 330) * K, kind.effect.curious);
         return true;
       }
       /* three rings, one after the other, and a crown of drops that make small rings of their own */
@@ -1212,6 +1287,7 @@ void main() {
       drawEffects(dimAt, false);
       for (const f of order.slice(sunk)) draw(f);
       drawEffects(dimAt, true);
+      if (place === "snow" && global.AsciiKoi.scenery) { stage(0, 0, 1, 0, 1, 1); global.AsciiKoi.scenery.snowfall(pen, P, { t, vw, vh, K }); }
       rasterDrops();
 
       const picture = painted ? brushed() : null;
@@ -1305,7 +1381,7 @@ void main() {
       for (const i of touched) {
         if (!(glyphA[i] > 0) || glyphCode[i] === 32) continue;
         if (glyphRGB[i] !== fill) { fill = glyphRGB[i]; ctx.fillStyle = css(fill); }
-        ctx.globalAlpha = glyphA[i]; ctx.fillText(String.fromCharCode(glyphCode[i]), (i % cols) * cw + cw / 2, ((i / cols) | 0) * ch + ch / 2);
+        ctx.globalAlpha = glyphA[i]; letter(ctx, glyphCode[i], (i % cols) * cw + cw / 2, ((i / cols) | 0) * ch + ch / 2, cw);
       }
     }
 
@@ -1313,7 +1389,7 @@ void main() {
     function reset() {
       settle();
       makeFish();
-      padKey = ""; layPads();
+      padKey = ""; layPads(); tracks = [];
       effects.length = rings.length = drops.length = food.length = bubbles.length = 0;
       wake.fill(0); wakeTmp.fill(0);
       t = 0;
@@ -1345,21 +1421,24 @@ void main() {
      * frames from the browser; the time a draw call takes is no guide, as it
      * includes waiting for the GPU to finish the frame before.
      */
-    const BUSY = 12, CALM = 30, SETTLE = 2000;
+    const SETTLE = 2000;
     let last = 0, drawn = 0, stirred = -SETTLE, running = false, dirty = true;
     const lively = () => effects.length > 0 || drops.length > 0 || rings.length > 0 || food.length > 0 || bubbles.length > 0 ||
       fish.some(f => f.seen > 0 && (f.flee > 0.02 || f.kick > 0.02 || (t > f.seekFrom && t < f.seekUntil)));
     function frame(now) {
       if (!running) return;
       requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - last) / 1000 || 0);
+      const [busy, calm] = power();
+      /* saving power: between frames it does nothing at all, not even swim */
+      if (busy > 12 && !dirty && now - drawn < (now - stirred < SETTLE ? busy : calm) - 4) return;
+      const dt = Math.min(busy > 12 ? 0.11 : 0.05, (now - last) / 1000 || 0);
       last = now;
       const moving = !paused && !reduce;
-      if (moving && dt > 0) advance(dt);
+      if (moving && dt > 0) for (let n = Math.ceil(dt / 0.05), j = 0; j < n; j++) advance(dt / n);
       if (!moving && !dirty) return;
       /* full rate for two seconds after the last of it, so the water has settled before the pond slows */
       if (lively()) stirred = now;
-      if (now - drawn < (now - stirred < SETTLE ? BUSY : CALM) && !dirty) return;
+      if (now - drawn < (now - stirred < SETTLE ? busy : calm) - (busy > 12 ? 4 : 0) && !dirty) return;
       dirty = false;
       drawn = now;
       render();
@@ -1375,6 +1454,8 @@ void main() {
         requestAnimationFrame(now => { last = now; frame(now); });
       },
       stop() { running = false; },
+      /* for a page that takes the pond away again: stop, and give back the graphics card */
+      dispose() { running = false; brush?.free(); },
       seek,
       /* film events: at simulation time `at`, run fn */
       at(at, fn) { plan.push({ at, fn }); plan.sort((a, b) => a.at - b.at); return this; },
@@ -1388,18 +1469,18 @@ void main() {
         if (vw) { colors(); reset(); }
         dirty = true;
       },
-      /* change settings as the pond runs: { amount, size, pace, cell, off } */
+      /* change settings as the pond runs: { amount, size, pace, cell, off, scenery, power } */
       adjust(changes) {
-        const cell = set.cell;
+        const cell = set.cell, sharp = power()[2];
         Object.assign(set, changes);
         if (vw) {
-          if (set.cell !== cell) { size(vw, vh); colors(); } else K = 1.85 * clamp(vw / 1000, 0.62, 1) * set.size;
+          if (set.cell !== cell || power()[2] !== sharp) { size(vw, vh); colors(); } else K = 1.85 * clamp(vw / 1000, 0.62, 1) * set.size;
           settle(); dress();
         }
         dirty = true;
       },
       /* how many animals the pond holds now */
-      get count() { return count(); },
+      get count() { return fish.slice(0, count()).reduce((n, f) => n + (f.sp && f.sp.swarm || 1), 0); },
       get time() { return t; },
       /* whether the graphics card is painting the cells */
       get gpu() { return painted && brush.ready; },

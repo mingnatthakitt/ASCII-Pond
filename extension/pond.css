@@ -129,7 +129,7 @@ input::placeholder { color: color-mix(in srgb, var(--ink) 62%, transparent); opa
 .toggle { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
 .toggle:hover, .toggle[aria-pressed="true"], .toggle[aria-expanded="true"], .animals [aria-pressed="true"] { color: var(--ink); }
 .toggle[aria-pressed="true"], .toggle[aria-expanded="true"], .animals [aria-pressed="true"] { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
-@media (max-width: 1080px) { .hint { display: none; } }
+@media (max-width: 1240px) { .hint { display: none; } }
 @media (max-height: 560px) { .shortcuts { display: none; } .find { margin-top: 18px; } }
 dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); background: var(--pond); color: var(--ink); cursor: default; }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
@@ -169,3 +169,9 @@ dialog .main { background: var(--ink); color: var(--pond); border-color: var(--i
 .slide input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: none; }
 .panel #settings-close { border-color: transparent; padding: 4px 8px; }
 .panel .reset { width: 100%; }
+/* snow, sand and leaves are busy: the words keep a little pond behind them */
+.animals, .themes, .hint { background: color-mix(in srgb, var(--pond) 68%, transparent); border-radius: 6px; }
+.hint { padding: 5px 8px; }
+/* the bar takes two rows here: the panel stays clear of it */
+@media (max-width: 1720px) { .ui { row-gap: 8px; } .panel { bottom: 104px; max-height: calc(100vh - 120px); } }
+@media (max-width: 1100px) { .panel { bottom: 172px; max-height: calc(100vh - 188px); } }

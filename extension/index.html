@@ -42,6 +42,10 @@
     <button type="button" data-animal-pick="crabs">crabs</button>
     <button type="button" data-animal-pick="jellyfish">jellyfish</button>
     <button type="button" data-animal-pick="cranes">cranes</button>
+    <button type="button" data-animal-pick="ducks">ducks</button>
+    <button type="button" data-animal-pick="turtles">turtles</button>
+    <button type="button" data-animal-pick="fireflies">fireflies</button>
+    <button type="button" data-animal-pick="foxes">foxes</button>
   </div>
   <p class="hint"><span class="mouse"><b>click</b> <span class="touch-word">ripple</span></span><span class="mouse"><b>right-click</b> <span class="food-word">feed</span></span><span class="touch"><b>tap</b> <span class="touch-word">ripple</span></span><span class="touch"><b>hold</b> <span class="food-word">feed</span></span><span class="desk"><b>space</b> pause</span><span id="pause-state"></span></p>
   <div class="themes">
@@ -68,8 +72,17 @@
     </div>
   </div>
   <div class="field">
+    <h3 id="power-title">Power use</h3>
+    <p>Saver draws fewer frames and is easiest on the battery. Chunky detail helps too.</p>
+    <div class="chips" id="power" role="radiogroup" aria-labelledby="power-title">
+      <button type="button" role="radio" data-power="full">smoothest</button>
+      <button type="button" role="radio" data-power="balanced">balanced</button>
+      <button type="button" role="radio" data-power="saver">saver</button>
+    </div>
+  </div>
+  <div class="field">
     <h3 id="scenery-title">Surroundings</h3>
-    <div class="chips" role="group" aria-labelledby="scenery-title"><button type="button" id="scenery">lily pads, reeds, beach, meadow, clouds</button></div>
+    <div class="chips" role="group" aria-labelledby="scenery-title"><button type="button" id="scenery">show</button></div>
   </div>
   <div id="varieties"></div>
   <div class="field">

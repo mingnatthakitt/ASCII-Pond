@@ -1,0 +1,12 @@
+{
+  "name": "ascii-pond",
+  "description": "ASCII Pond behind your conversation",
+  "owner": { "name": "mingnatthakitt" },
+  "plugins": [
+    {
+      "name": "ascii-pond",
+      "source": "./pond-kit/claude-code/ascii-pond",
+      "description": "Koi drawn in text characters swim behind your conversation. Press the water for a ripple."
+    }
+  ]
+}

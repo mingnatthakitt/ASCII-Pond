@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- A chat app over a pond. Serve pond-kit/ (python3 -m http.server --bind 127.0.0.1) and open /examples/chat.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat over a pond</title>
+<style>
+  :root { color-scheme: light dark; --panel: light-dark(#fffffff0, #0b1f26e6); --ink: light-dark(#1c1a17, #ebe6dc); --line: light-dark(#0002, #fff2); }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 15px/1.55 ui-sans-serif, system-ui, sans-serif; }
+  /* 1. the pond: its own layer, behind everything */
+  #backdrop { position: fixed; inset: 0; z-index: 0; }
+  /* 2. the app: above it, and see-through where it has nothing to show */
+  main { position: relative; z-index: 1; display: grid; grid-template-rows: 1fr auto; gap: 16px; width: min(680px, 100% - 32px); height: 100dvh; margin: auto; padding: 32px 0 24px; }
+  ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; align-content: end; overflow: auto; }
+  /* 3. words sit on a panel that is nearly solid, so they stay readable whatever swims past */
+  li, form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  li.you { justify-self: end; max-width: 80%; }
+  form { display: flex; gap: 12px; padding: 8px 8px 8px 16px; }
+  input { flex: 1; border: 0; background: none; color: inherit; font: inherit; }
+  input:focus { outline: none; } form:focus-within { outline: 2px solid #e8784f; }
+  button { border: 0; border-radius: 8px; padding: 8px 14px; background: #e8784f; color: #1c1a17; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="backdrop"></div>
+<main>
+  <ol id="log">
+    <li class="you">What lives in the pond?</li>
+    <li>Koi, ducks with their ducklings, and a turtle or two. Click the water to make a ripple, or double-click it to feed them.</li>
+  </ol>
+  <form id="form"><input name="text" placeholder="Say something" aria-label="Message" autocomplete="off"><button>Send</button></form>
+</main>
+<script type="module">
+import { createBackground } from "../ascii-pond.js";
+const pond = createBackground(document.getElementById("backdrop"), {
+  animals: ["koi", "ducks", "turtles"], theme: "auto", opacity: 0.8, interactive: true,
+  // the animals fade under the conversation and the message box
+  quiet: () => [document.getElementById("log").lastElementChild, document.getElementById("form")]
+});
+window.pond = pond;
+document.getElementById("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = e.target.text.value.trim();
+  if (!text) return;
+  const li = document.createElement("li");
+  li.className = "you"; li.textContent = text;
+  document.getElementById("log").append(li);
+  li.scrollIntoView();
+  e.target.reset();
+});
+</script>
+</body>
+</html>

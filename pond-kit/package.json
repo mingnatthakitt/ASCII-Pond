@@ -1,0 +1,14 @@
+{
+  "name": "ascii-pond-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Living ASCII animals as a background for web pages and web-based apps",
+  "type": "module",
+  "main": "./ascii-pond.js",
+  "types": "./ascii-pond.d.ts",
+  "exports": {
+    ".": { "types": "./ascii-pond.d.ts", "default": "./ascii-pond.js" },
+    "./background.html": "./background.html",
+    "./fonts/*": "./fonts/*"
+  }
+}

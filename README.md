@@ -1,6 +1,6 @@
 # ASCII Pond
 
-A new tab page for Safari on the Mac: living animals drawn entirely in text characters, behind a clock, a search box and your shortcuts.
+A new tab page for Safari and Chrome, and a [background for other apps](#behind-other-apps): living animals drawn entirely in text characters, behind a clock, a search box and your shortcuts.
 
 ![Frogs on lily pads behind the clock](docs/frogs.jpg)
 
@@ -8,6 +8,8 @@ A new tab page for Safari on the Mac: living animals drawn entirely in text char
 |---|---|
 | ![Cranes above the clouds](docs/cranes.jpg) | ![Butterflies over a meadow](docs/butterflies.jpg) |
 | ![Crabs on a beach](docs/crabs.jpg) | ![Dragonflies among the reeds](docs/dragonflies.jpg) |
+| ![Foxes in the snow](docs/foxes.jpg) | ![Fireflies in long grass](docs/fireflies.jpg) |
+| ![Ducks and their ducklings](docs/ducks.jpg) | ![Turtles and lily pads](docs/turtles.jpg) |
 
 ## The animals
 
@@ -20,16 +22,32 @@ A new tab page for Safari on the Mac: living animals drawn entirely in text char
 | Butterflies | in a meadow | a flower opens | nectar |
 | Crabs | on a beach | a puff of sand | shrimp |
 | Cranes | above the clouds | a gust of wind | little fish |
+| Ducks | on the water, ducklings in tow | they dive, tails up | bread |
+| Turtles | underwater, and basking on lily pads | into their shells | lettuce |
+| Fireflies | in long grass at night | a flash that spreads | dew |
+| Foxes | in the snow | a snowball | mice |
 
 Pick one, or mix several in the same pond.
 
 ![Koi, frogs and dragonflies sharing a pond](docs/mix.jpg)
 
-**Settings** changes how many there are, their size, speed, detail and colours, the surroundings and the clock. The background can be blue, black or white.
+**Settings** changes how many there are, their size, speed, detail and colours, the surroundings, the clock and how much power it uses: on an M-series Mac, **saver** needs about 75% less processor energy than **smoothest**. The background can be blue, black or white.
 
 Keys: `1` `2` `3` or `T` for the background, `A` for the next animal, `space` to pause.
 
 ## Install
+
+### Chrome, Edge, Brave and other Chromium browsers
+
+You need Node.
+
+```bash
+node tools/build-chrome.mjs
+```
+
+Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `build/chrome`. Searches go to the engine set in the browser.
+
+### Safari
 
 You need a Mac on macOS 27.2 or later with Xcode, and an Apple Development certificate (sign in under Xcode > Settings > Accounts).
 
@@ -37,13 +55,24 @@ You need a Mac on macOS 27.2 or later with Xcode, and an Apple Development certi
 ./build.sh
 ```
 
-Then open `build/AsciiPond.app` once, and turn on ASCII Pond in Safari > Settings > Extensions. Run `build.sh` before opening the project in Xcode: it copies `extension/` into it.
+Then open `build/AsciiPond.app` once, and turn on ASCII Pond in Safari > Settings > Extensions. Run `build.sh` before opening the project in Xcode: it copies `extension/` into it. Searches go to Google.
+
+## Behind other apps
+
+[`pond-kit/`](pond-kit/) puts the pond behind a web app, a webview, the Claude desktop app, or a terminal running Codex, OpenCode or Claude Code. Give the folder to a coding agent and ask it to follow [`HANDOFF.md`](pond-kit/HANDOFF.md), which says what works where, and what does not.
+
+For koi behind Claude Code in the Claude desktop app, add `mingnatthakitt/ASCII-Pond` as a plugin marketplace, or in a terminal run:
+
+```
+/plugin install ascii-pond --marketplace mingnatthakitt/ASCII-Pond
+```
 
 ## How it is laid out
 
-- `extension/`: the extension itself. `pond.js` is the engine, `creatures.js` the animals and their surroundings, `app.js` the page.
-- `AsciiPond/`: the Safari app around it.
-- `build.sh`: builds and signs the app.
+- `extension/`: the extension itself, the same for every browser. `pond.js` is the engine, `creatures.js` the animals and their surroundings, `app.js` the page.
+- `AsciiPond/`: the Safari app around it, built by `build.sh`.
+- `pond-kit/`: the pond for other apps. `tools/build-kit.mjs` makes it from `extension/` and `tools/kit/`.
+- `tools/build-chrome.mjs`: makes the Chrome version.
 
 ## Credits
 

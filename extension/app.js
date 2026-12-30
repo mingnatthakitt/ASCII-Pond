@@ -1,12 +1,12 @@
 /*
  * The page around the pond: the clock and the day (or your own words) in
  * character cells, the date under them, search and shortcuts, the three waters,
- * the seven animals, and the controls.
+ * the animals, and the controls.
  *
  * Modified from ASCII Koi for this extension: the animals, search, shortcuts,
  * and settings kept in the extension's own storage.
  *
- *   ?animal=koi,frogs            one animal, or several to mix: koi|butterflies|dragonflies|frogs|crabs|jellyfish|cranes
+ *   ?animal=koi,frogs            one animal, or several to mix: koi|butterflies|dragonflies|frogs|crabs|jellyfish|cranes|ducks|turtles|fireflies|foxes
  *   ?theme=pond|black|light    the water (remembered when you switch)
  *   ?title=One%20Page&tag=is%20all%20you%20need   your own words instead of the clock
  *   ?ui=0                       no controls (for a wallpaper or a recording)
@@ -19,7 +19,7 @@
   const root = document.documentElement;
   const q = new URLSearchParams(location.search);
   const THEMES = ["pond", "black", "light"];
-  const ANIMALS = ["koi", "butterflies", "dragonflies", "frogs", "crabs", "jellyfish", "cranes"];
+  const ANIMALS = ["koi", "butterflies", "dragonflies", "frogs", "crabs", "jellyfish", "cranes", "ducks", "turtles", "fireflies", "foxes"];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   /*
    * Settings live in the extension's storage: Safari may give the page a new
@@ -49,12 +49,13 @@
   /* one animal, or several that share the pond (`animal` is how the first version kept it) */
   let animals = [known(q.get("animal")), known(saved.animals), known(saved.animal), ["koi"]].find(v => v.length);
   /* what the settings panel changes; `off` lists the colours left out, by animal */
-  const USUAL = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, clock: true, hours24: true };
+  const USUAL = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, power: "full", clock: true, hours24: true };
   const settings = { ...USUAL, ...(saved.settings && typeof saved.settings === "object" ? saved.settings : {}) };
   for (const [k, lo, hi] of [["amount", 0.2, 2.6], ["size", 0.5, 1.7], ["pace", 0.3, 2], ["cell", 0.7, 1.35]]) {
     settings[k] = Number.isFinite(settings[k]) ? Math.min(hi, Math.max(lo, settings[k])) : 1;
   }
-  const pondSettings = () => ({ amount: settings.amount, size: settings.size, pace: settings.pace, cell: settings.cell, off: settings.off, scenery: settings.scenery !== false });
+  if (!["full", "balanced", "saver"].includes(settings.power)) settings.power = "full";
+  const pondSettings = () => ({ amount: settings.amount, size: settings.size, pace: settings.pace, cell: settings.cell, off: settings.off, scenery: settings.scenery !== false, power: settings.power });
 
   const pondCanvas = document.getElementById("pond");
   const box = document.getElementById("intro-box");
@@ -120,7 +121,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     /* the words redraw at about 15 fps, like a sign; the koi under them are drawn more often */
-    if (now - lastWords < 66) return;
+    if (now - lastWords < { full: 66, balanced: 100, saver: 190 }[settings.power]) return;
     lastWords = now;
     const s = now / 1000;
     title.draw(s); tag.draw(s);
@@ -136,8 +137,8 @@
   function mark() {
     for (const b of picks) b.setAttribute("aria-checked", String(b.dataset.themePick === root.dataset.theme));
     for (const b of animalPicks) b.setAttribute("aria-pressed", String(animals.includes(b.dataset.animalPick)));
-    for (const el of document.querySelectorAll(".touch-word")) el.textContent = animals.length > 1 ? "touch" : { butterflies: "flower", cranes: "gust", crabs: "sand puff" }[animals[0]] || "ripple";
-    for (const el of document.querySelectorAll(".food-word")) el.textContent = animals.length > 1 ? "feed" : { koi: "fish food", butterflies: "nectar", dragonflies: "gnats", frogs: "flies", crabs: "shrimp", jellyfish: "plankton", cranes: "little fish" }[animals[0]];
+    for (const el of document.querySelectorAll(".touch-word")) el.textContent = animals.length > 1 ? "touch" : { butterflies: "flower", cranes: "gust", crabs: "sand puff", ducks: "dive", turtles: "hide", fireflies: "flash", foxes: "snowball" }[animals[0]] || "ripple";
+    for (const el of document.querySelectorAll(".food-word")) el.textContent = animals.length > 1 ? "feed" : { koi: "fish food", butterflies: "nectar", dragonflies: "gnats", frogs: "flies", crabs: "shrimp", jellyfish: "plankton", cranes: "little fish", ducks: "bread", turtles: "lettuce", fireflies: "dew", foxes: "mice" }[animals[0]];
   }
   /*
    * A new water, or a new animal, spreads like a ripple from where you chose it: the old frame
@@ -233,7 +234,7 @@
   /* the groups of varieties an animal has: [key in settings.off, heading, [[label, colour, value]]] */
   const varietiesOf = name => name === "koi"
     ? [["koi", "Koi colours", KOI], ["patterns", "Koi patterns", [["two-colour", "", "kohaku"], ["black-spotted", "", "sanke"], ["red crown", "", "tancho"]]]]
-    : [[name, `${{ butterflies: "Butterfly", dragonflies: "Dragonfly", frogs: "Frog", crabs: "Crab", jellyfish: "Jellyfish", cranes: "Crane" }[name]} colours`, window.AsciiKoi.species[name].kinds.map(([n, c]) => [n, c, n])]];
+    : [[name, `${{ butterflies: "Butterfly", dragonflies: "Dragonfly", frogs: "Frog", crabs: "Crab", jellyfish: "Jellyfish", cranes: "Crane", ducks: "Duck", turtles: "Turtle", fireflies: "Firefly", foxes: "Fox" }[name]} colours`, window.AsciiKoi.species[name].kinds.map(([n, c]) => [n, c, n])]];
   function toggleVariety(key, value, all) {
     const off = new Set(settings.off[key] || []);
     off.has(value) ? off.delete(value) : off.add(value);
@@ -253,6 +254,7 @@
     $("size-out").textContent = Math.round(settings.size * 100) + "%";
     $("pace-out").textContent = Math.round(settings.pace * 100) + "%";
     for (const b of $("cell").children) b.setAttribute("aria-checked", String(+b.dataset.cell === settings.cell));
+    for (const b of $("power").children) b.setAttribute("aria-checked", String(b.dataset.power === settings.power));
     $("scenery").setAttribute("aria-pressed", String(settings.scenery));
     $("clock-show").setAttribute("aria-pressed", String(settings.clock));
     $("clock-24").setAttribute("aria-pressed", String(settings.hours24));
@@ -275,6 +277,7 @@
     $(k).addEventListener("change", keepSettings);
   }
   for (const b of $("cell").children) b.addEventListener("click", () => { settings.cell = +b.dataset.cell; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
+  for (const b of $("power").children) b.addEventListener("click", () => { settings.power = b.dataset.power; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
   const applyClock = () => { box.hidden = !settings.clock; current = words(); buildWords(); };
   $("scenery").addEventListener("click", () => { settings.scenery = !settings.scenery; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
   $("clock-show").addEventListener("click", () => { settings.clock = !settings.clock; applyClock(); keepSettings(); showSettings(); });
@@ -287,7 +290,14 @@
   const showFind = on => { find.hidden = !on; findToggle.setAttribute("aria-pressed", String(on)); };
   showFind(saved.search !== false && q.get("ui") !== "0");
   findToggle.addEventListener("click", () => { showFind(find.hidden); save("search", !find.hidden); });
-  document.getElementById("search").addEventListener("submit", e => { if (!e.target.q.value.trim()) e.preventDefault(); });
+  /* Chrome and its relatives let a page ask the search engine chosen in the browser's own settings, and want a new tab to do so. Safari has no such call: there the form goes to Google. */
+  const engine = globalThis.chrome?.search?.query ? globalThis.chrome.search : null, ask = document.getElementById("search");
+  if (engine) { ask.q.placeholder = "Search the web"; ask.q.setAttribute("aria-label", "Search the web"); }
+  ask.addEventListener("submit", e => {
+    const text = ask.q.value.trim();
+    if (!text || engine) e.preventDefault();
+    if (text && engine) engine.query({ text, disposition: "CURRENT_TAB" });
+  });
 
   const DEFAULTS = [["Google", "https://www.google.com/"], ["YouTube", "https://www.youtube.com/"], ["GitHub", "https://github.com/"], ["ChatGPT", "https://chatgpt.com/"],
     ["WhatsApp", "https://web.whatsapp.com/"], ["Reddit", "https://www.reddit.com/"], ["Wikipedia", "https://www.wikipedia.org/"]].map(([title, url]) => ({ title, url }));
