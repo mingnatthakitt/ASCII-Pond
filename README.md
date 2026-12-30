@@ -9,7 +9,7 @@ A new tab page for Safari and Chrome, and a [background for other apps](#behind-
 | ![Cranes above the clouds](docs/cranes.jpg) | ![Butterflies over a meadow](docs/butterflies.jpg) |
 | ![Crabs on a beach](docs/crabs.jpg) | ![Dragonflies among the reeds](docs/dragonflies.jpg) |
 | ![Foxes in the snow](docs/foxes.jpg) | ![Fireflies in long grass](docs/fireflies.jpg) |
-| ![Ducks and their ducklings](docs/ducks.jpg) | ![Turtles and lily pads](docs/turtles.jpg) |
+| ![Ducks and their ducklings](docs/ducks.jpg) | ![A turtle basking on a mossy log](docs/turtles.jpg) |
 
 ## The animals
 
@@ -23,7 +23,7 @@ A new tab page for Safari and Chrome, and a [background for other apps](#behind-
 | Crabs | on a beach | a puff of sand | shrimp |
 | Cranes | above the clouds | a gust of wind | little fish |
 | Ducks | on the water, ducklings in tow | they dive, tails up | bread |
-| Turtles | underwater, and basking on lily pads | into their shells | lettuce |
+| Turtles | underwater, under the lily pads, and basking on mossy logs | into their shells | lettuce |
 | Fireflies | in long grass at night | a flash that spreads | dew |
 | Foxes | in the snow | a snowball | mice |
 
@@ -82,3 +82,7 @@ This project was inspired by, and builds on, two open-source projects:
 - **[ASCII Animals extension](https://github.com/sushilbyte7/ascii-animals-extension)** by Sushil Kumar (Apache 2.0, with MIT parts by drewdi and pursurer). The choice of animals and the default shortcuts come from here. The animals themselves are newly drawn and animated.
 
 Their licences, and what was changed, are in [`extension/licenses/`](extension/licenses/). The fonts are under the SIL Open Font License, in `extension/fonts/`.
+
+## Licence
+
+ASCII Pond is under the [MIT licence](LICENSE). The parts that come from the projects above, and the fonts, stay under their own licences, so keep `extension/licenses/` and the font licences with any copy.

@@ -1,4 +1,5 @@
-ASCII Pond combines and modifies two open-source projects.
+ASCII Pond, by mingnatthakitt (MIT: ascii-pond-MIT.txt), combines and modifies two
+open-source projects, which stay under their own licences.
 
 ASCII Koi, by pursurer (MIT: ascii-koi-MIT.txt)
   https://github.com/pursurer/ascii-koi

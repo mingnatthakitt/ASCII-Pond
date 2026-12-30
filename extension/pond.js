@@ -692,30 +692,38 @@ void main() {
     /* cells of the scenery an animal may cast its shadow on: 1, or 2 once it has */
     let ground = new Uint8Array(0);
 
-    /* lily pads: big ones for the frogs to sit on, small ones with a flower; each new one takes the emptiest spot */
-    let pads = [], padKey = "";
+    /* what floats: mossy logs for the turtles to bask on, big lily pads for the frogs to sit on (turtles swim under them), small ones with a flower; each new one takes the emptiest spot */
+    let pads = [], padKey = "", known = 0;
     /* paw prints, oldest first, until the snow or the sand has filled them */
     let tracks = [];
     const FILL = 20;
+    /* how thick a log is, for its length */
+    const LOG = 0.27;
     function layPads() {
       const frogs = set.scenery && has("frogs") ? fish.slice(0, count()).filter(f => f.sp && f.sp.name === "frogs").length : 0;
-      const baskers = set.scenery && has("turtles") ? 3 : 0, small = set.scenery && (frogs || baskers || has("dragonflies")) ? 3 : 0, key = [vw, vh, K, frogs, baskers, small].join();
+      const turtles = set.scenery && has("turtles"), logs = turtles ? 2 : 0, cover = turtles ? 2 : 0, small = set.scenery && (frogs || turtles || has("dragonflies")) ? 3 : 0, boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
+      /* the clock comes a moment after the pond: once it is known where it is, everything is laid again, clear of it */
+      known = Math.max(known, boxes.length);
+      const key = [vw, vh, K, frogs, logs, small, known].join();
       if (key === padKey) return;
       padKey = key; pads = [];
-      const boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
-      const add = (i, r, bloom) => {
+      const add = (i, r, bloom, log = false) => {
+        /* a log lies more or less level, all of it in view if there is room beside the clock, else with an end out of the picture */
+        const edge = log ? 0.45 : 0.75, near = log ? 0.65 : 0.5;
         let best = null, top = 1.04;
         for (let j = 0; j < 90; j++) {
-          const x = lerp(r * 0.75, vw - r * 0.75, h2(i * 131 + 7, j)), y = lerp(r * 0.75, vh - r * 0.75 - 40, h2(i * 131 + 7, j + 500));
+          const x = lerp(r * edge, vw - r * edge, h2(i * 131 + 7, j)), y = lerp(r * 0.75, vh - r * 0.75 - 40, h2(i * 131 + 7, j + 500));
           let s = 3;
           for (const p of pads) s = Math.min(s, Math.hypot(p.x0 - x, p.y0 - y) / (p.r + r));
           /* rather not under the clock or the search */
-          if (s > 1.04 && boxes.some(b => x > b.left - r * 0.5 && x < b.right + r * 0.5 && y > b.top - r * 0.5 && y < b.bottom + r * 0.5)) s = 1.04 + (s - 1.04) * 0.12;
-          if (s > top) { top = s; best = { x0: x, y0: y, x, y, r, bloom, seed: i, a: h2(i, 77) * 6.283, dip: -9 }; }
+          if (s > 1.04 && boxes.some(b => x > b.left - r * near && x < b.right + r * near && y > b.top - r * 0.5 && y < b.bottom + r * 0.5)) s = 1.04 + (s - 1.04) * 0.12;
+          if (log && s > 1.04 && Math.min(x, vw - x) < r * 1.05) s = 1.04 + (s - 1.04) * (0.3 + 0.4 * Math.min(x, vw - x) / r);
+          if (s > top) { top = s; best = { x0: x, y0: y, x, y, r, bloom, log, half: log ? r * LOG : r, seed: i, a: log ? (h2(i, 77) - 0.5) * 0.9 + (h2(i, 78) < 0.5 ? Math.PI : 0) : h2(i, 77) * 6.283, dip: -9 }; }
         }
         if (best) pads.push(best);
       };
-      const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + baskers;
+      for (let i = 0; i < logs; i++) add(400 + i, (128 + 14 * h2(i, 35)) * K, false, true);
+      const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + cover;
       for (let i = 0; i < big; i++) add(i, (61 + 10 * h2(i, 31)) * K, false);
       for (let i = 0; i < small; i++) add(200 + i, (30 + 6 * h2(i, 33)) * K, true);
     }
@@ -762,7 +770,7 @@ void main() {
         for (const p of pads) {
           const dip = Math.exp(-(t - p.dip) * 2.2) * Math.sin((t - p.dip) * 9);
           put1(p.x, p.y, p.r * (1 + 0.03 * dip), p.a + 0.06 * Math.sin(t * 0.15 + p.seed), 1);
-          art.pad(pen, P, p, t);
+          art[p.log ? "log" : "pad"](pen, P, p, t);
         }
       }
       if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K, put: put1 });
@@ -791,8 +799,8 @@ void main() {
       track(x, y) { if (place !== "snow" && place !== "beach") return; tracks.push({ x, y, born: t }); while (tracks.length > 700 || (tracks[0] && t - tracks[0].born > FILL)) tracks.shift(); },
       get place() { return place; },
       get pads() { return pads; }, get vw() { return vw; }, get vh() { return vh; },
-      /* is nobody on this pad, or on the way to it? */
-      free(j, f) { return !pads[j].bloom && !fish.some(o => o !== f && o.sp && o.sp.perches && o.seen > 0 && (o.pad === j || o.goal === j)); },
+      /* is this one for its kind (a log for a turtle, a pad for a frog), with nobody on it or on the way to it? */
+      free(j, f) { return !pads[j].bloom && pads[j].log === !!f.sp.logs && !fish.some(o => o !== f && o.sp && o.sp.perches && o.seen > 0 && (o.pad === j || o.goal === j)); },
       /* is there room for it `far` ahead? */
       clear(f, far) {
         const x = headX(f) + Math.cos(f.a) * far * K, y = headY(f) + Math.sin(f.a) * far * K;
@@ -845,9 +853,11 @@ void main() {
           const ox = (hx - headX(o)) / k, oy = (hy - headY(o)) / k, d = Math.hypot(ox, oy) || 1, near = (f.L0 + o.L0) * 0.5 * kind.space;
           if (d < near) { const push = (1 - d / near) * 95 * dt; dx += ox / d * push; dy += oy / d * push; }
         }
-        /* swimmers on the surface go round the lily pads */
+        /* swimmers on the surface go round the lily pads and the logs */
         if (kind.skirts) for (const p of pads) {
-          const ox = hx - p.x, oy = hy - p.y, d = Math.hypot(ox, oy) || 1, near = p.r + f.L0 * 0.45 * k;
+          /* for a log, round the nearest bit of it */
+          const ca = Math.cos(p.a), sa = Math.sin(p.a), u = p.log ? clamp((hx - p.x) * ca + (hy - p.y) * sa, p.half - p.r, p.r - p.half) : 0;
+          const ox = hx - p.x - ca * u, oy = hy - p.y - sa * u, d = Math.hypot(ox, oy) || 1, near = p.half + f.L0 * 0.45 * k;
           if (d < near) { const push = (1 - d / near) * 260 * dt, way = ox * Math.sin(f.a) < oy * Math.cos(f.a) ? -1.1 : 1.1; dx += (ox - oy * way) / d * push; dy += (oy + ox * way) / d * push; }
         }
         f.nx += dx * k / zw; f.ny += dy * k / zh;

@@ -77,7 +77,7 @@ All can be changed while it runs with `pond.set({ … })`. An unknown name or an
 | `power` | `full`, `balanced`, `saver` | `balanced` |
 | `amount`, `size`, `speed` | 0.2–2.6, 0.5–1.7, 0.3–2 | `1` |
 | `detail` | `chunky`, `normal`, `fine` | `normal` |
-| `scenery` | Lily pads, snow, reeds and so on | `true` |
+| `scenery` | Lily pads, mossy logs, snow, reeds and so on | `true` |
 | `colours` | Kinds to leave out, by animal: `{ frogs: ["blue"] }` | `{}` |
 | `reducedMotion` | When mounting only. `true` shows a still pond | what the system asks for |
 | `fontUrl` | When mounting only. `null` uses the system's monospace | beside the module |

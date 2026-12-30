@@ -694,30 +694,38 @@ void main() {
     /* cells of the scenery an animal may cast its shadow on: 1, or 2 once it has */
     let ground = new Uint8Array(0);
 
-    /* lily pads: big ones for the frogs to sit on, small ones with a flower; each new one takes the emptiest spot */
-    let pads = [], padKey = "";
+    /* what floats: mossy logs for the turtles to bask on, big lily pads for the frogs to sit on (turtles swim under them), small ones with a flower; each new one takes the emptiest spot */
+    let pads = [], padKey = "", known = 0;
     /* paw prints, oldest first, until the snow or the sand has filled them */
     let tracks = [];
     const FILL = 20;
+    /* how thick a log is, for its length */
+    const LOG = 0.27;
     function layPads() {
       const frogs = set.scenery && has("frogs") ? fish.slice(0, count()).filter(f => f.sp && f.sp.name === "frogs").length : 0;
-      const baskers = set.scenery && has("turtles") ? 3 : 0, small = set.scenery && (frogs || baskers || has("dragonflies")) ? 3 : 0, key = [vw, vh, K, frogs, baskers, small].join();
+      const turtles = set.scenery && has("turtles"), logs = turtles ? 2 : 0, cover = turtles ? 2 : 0, small = set.scenery && (frogs || turtles || has("dragonflies")) ? 3 : 0, boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
+      /* the clock comes a moment after the pond: once it is known where it is, everything is laid again, clear of it */
+      known = Math.max(known, boxes.length);
+      const key = [vw, vh, K, frogs, logs, small, known].join();
       if (key === padKey) return;
       padKey = key; pads = [];
-      const boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
-      const add = (i, r, bloom) => {
+      const add = (i, r, bloom, log = false) => {
+        /* a log lies more or less level, all of it in view if there is room beside the clock, else with an end out of the picture */
+        const edge = log ? 0.45 : 0.75, near = log ? 0.65 : 0.5;
         let best = null, top = 1.04;
         for (let j = 0; j < 90; j++) {
-          const x = lerp(r * 0.75, vw - r * 0.75, h2(i * 131 + 7, j)), y = lerp(r * 0.75, vh - r * 0.75 - 40, h2(i * 131 + 7, j + 500));
+          const x = lerp(r * edge, vw - r * edge, h2(i * 131 + 7, j)), y = lerp(r * 0.75, vh - r * 0.75 - 40, h2(i * 131 + 7, j + 500));
           let s = 3;
           for (const p of pads) s = Math.min(s, Math.hypot(p.x0 - x, p.y0 - y) / (p.r + r));
           /* rather not under the clock or the search */
-          if (s > 1.04 && boxes.some(b => x > b.left - r * 0.5 && x < b.right + r * 0.5 && y > b.top - r * 0.5 && y < b.bottom + r * 0.5)) s = 1.04 + (s - 1.04) * 0.12;
-          if (s > top) { top = s; best = { x0: x, y0: y, x, y, r, bloom, seed: i, a: h2(i, 77) * 6.283, dip: -9 }; }
+          if (s > 1.04 && boxes.some(b => x > b.left - r * near && x < b.right + r * near && y > b.top - r * 0.5 && y < b.bottom + r * 0.5)) s = 1.04 + (s - 1.04) * 0.12;
+          if (log && s > 1.04 && Math.min(x, vw - x) < r * 1.05) s = 1.04 + (s - 1.04) * (0.3 + 0.4 * Math.min(x, vw - x) / r);
+          if (s > top) { top = s; best = { x0: x, y0: y, x, y, r, bloom, log, half: log ? r * LOG : r, seed: i, a: log ? (h2(i, 77) - 0.5) * 0.9 + (h2(i, 78) < 0.5 ? Math.PI : 0) : h2(i, 77) * 6.283, dip: -9 }; }
         }
         if (best) pads.push(best);
       };
-      const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + baskers;
+      for (let i = 0; i < logs; i++) add(400 + i, (128 + 14 * h2(i, 35)) * K, false, true);
+      const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + cover;
       for (let i = 0; i < big; i++) add(i, (61 + 10 * h2(i, 31)) * K, false);
       for (let i = 0; i < small; i++) add(200 + i, (30 + 6 * h2(i, 33)) * K, true);
     }
@@ -764,7 +772,7 @@ void main() {
         for (const p of pads) {
           const dip = Math.exp(-(t - p.dip) * 2.2) * Math.sin((t - p.dip) * 9);
           put1(p.x, p.y, p.r * (1 + 0.03 * dip), p.a + 0.06 * Math.sin(t * 0.15 + p.seed), 1);
-          art.pad(pen, P, p, t);
+          art[p.log ? "log" : "pad"](pen, P, p, t);
         }
       }
       if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K, put: put1 });
@@ -793,8 +801,8 @@ void main() {
       track(x, y) { if (place !== "snow" && place !== "beach") return; tracks.push({ x, y, born: t }); while (tracks.length > 700 || (tracks[0] && t - tracks[0].born > FILL)) tracks.shift(); },
       get place() { return place; },
       get pads() { return pads; }, get vw() { return vw; }, get vh() { return vh; },
-      /* is nobody on this pad, or on the way to it? */
-      free(j, f) { return !pads[j].bloom && !fish.some(o => o !== f && o.sp && o.sp.perches && o.seen > 0 && (o.pad === j || o.goal === j)); },
+      /* is this one for its kind (a log for a turtle, a pad for a frog), with nobody on it or on the way to it? */
+      free(j, f) { return !pads[j].bloom && pads[j].log === !!f.sp.logs && !fish.some(o => o !== f && o.sp && o.sp.perches && o.seen > 0 && (o.pad === j || o.goal === j)); },
       /* is there room for it `far` ahead? */
       clear(f, far) {
         const x = headX(f) + Math.cos(f.a) * far * K, y = headY(f) + Math.sin(f.a) * far * K;
@@ -847,9 +855,11 @@ void main() {
           const ox = (hx - headX(o)) / k, oy = (hy - headY(o)) / k, d = Math.hypot(ox, oy) || 1, near = (f.L0 + o.L0) * 0.5 * kind.space;
           if (d < near) { const push = (1 - d / near) * 95 * dt; dx += ox / d * push; dy += oy / d * push; }
         }
-        /* swimmers on the surface go round the lily pads */
+        /* swimmers on the surface go round the lily pads and the logs */
         if (kind.skirts) for (const p of pads) {
-          const ox = hx - p.x, oy = hy - p.y, d = Math.hypot(ox, oy) || 1, near = p.r + f.L0 * 0.45 * k;
+          /* for a log, round the nearest bit of it */
+          const ca = Math.cos(p.a), sa = Math.sin(p.a), u = p.log ? clamp((hx - p.x) * ca + (hy - p.y) * sa, p.half - p.r, p.r - p.half) : 0;
+          const ox = hx - p.x - ca * u, oy = hy - p.y - sa * u, d = Math.hypot(ox, oy) || 1, near = p.half + f.L0 * 0.45 * k;
           if (d < near) { const push = (1 - d / near) * 260 * dt, way = ox * Math.sin(f.a) < oy * Math.cos(f.a) ? -1.1 : 1.1; dx += (ox - oy * way) / d * push; dy += (oy + ox * way) / d * push; }
         }
         f.nx += dx * k / zw; f.ny += dy * k / zh;
@@ -2276,7 +2286,7 @@ void main() {
   };
   const TUCK = 3.2;
   species.turtles = {
-    food: lettuce, layer: 1, reach: 0.46, perches: true, kinds: [["green", "#4f8f58"], ["olive", "#8f8a46"], ["painted", "#c8503a"], ["sandy", "#c99b5c"]],
+    food: lettuce, layer: 1, reach: 0.46, perches: true, logs: true, kinds: [["green", "#4f8f58"], ["olive", "#8f8a46"], ["painted", "#c8503a"], ["sandy", "#c99b5c"]],
     tier: f => f.perch > 0.35 ? 2 : 1,
     name: "turtles", size: [136, 164], depth: [0.6, 1], speed: [20, 28], crowd: 0.44, space: 1.2, wander: 0.6,
     high: f => 0.12 * (f.perch || 0),
@@ -2286,21 +2296,37 @@ void main() {
       { shell: [58, 74, 66], seam: [206, 176, 84], rim: [214, 82, 58], skin: [92, 108, 84], stripe: [240, 196, 74] },
       { shell: [202, 156, 94], seam: [122, 84, 48], rim: [232, 200, 140], skin: [170, 142, 96], stripe: [240, 220, 170] }
     ],
-    make(f, r) { f.pad = f.goal = null; f.perch = 0; f.tuck = -9; f.next = 3 + 16 * r(); },
+    make(f, r) { f.pad = f.goal = null; f.perch = 0; f.off = 0; f.walk = 0; f.tuck = -9; f.next = 3 + 16 * r(); },
     /* a click: into the shell */
     alarm(f, at) { if (f.tuck < at - TUCK) f.tuck = at; },
     move(f, dt, aim, urge, w) {
-      const u = w.t - f.tuck, hid = u > 0 && u < TUCK, p = f.pad !== null ? w.pads[f.pad] : null;
+      const u = w.t - f.tuck, hid = u > 0 && u < TUCK, near = a => atan2(sin(a - f.a), cos(a - f.a));
+      /* a log in its own terms: how far off its middle the turtle is, and how far from the nearest bit of it */
+      const from = q => {
+        const dx = f.nx * w.vw - q.x, dy = f.ny * w.vh - q.y, along = dx * cos(q.a) + dy * sin(q.a), side = dy * cos(q.a) - dx * sin(q.a);
+        return { dx, dy, side, d: hypot(dx, dy), bark: hypot(max(0, abs(along) - q.r + q.half), side) - q.half };
+      };
       f.in = lerp(f.in || 0, hid ? 1 : 0, min(1, dt * (hid ? 14 : 3.5)));
-      if (f.pad !== null && (!p || f.meal)) { f.pad = null; f.next = w.t + 12; }
-      if (f.goal !== null && (!w.pads[f.goal] || f.meal)) f.goal = null;
+      let p = f.pad !== null ? w.pads[f.pad] : null;
+      if (f.pad !== null && (!p || !p.log || from(p).bark > f.L0 * w.K)) { f.pad = p = null; f.off = 0; f.next = w.t + 12; }
+      if (f.goal !== null && (!w.pads[f.goal] || !w.pads[f.goal].log || f.meal)) f.goal = null;
       if (p) {
-        /* up in the sun */
-        f.perch = min(1, f.perch + dt * 1.1); f.v = 0;
-        f.nx += (p.x / w.vw - f.nx) * min(1, dt * 1.4); f.ny += (p.y / w.vh - f.ny) * min(1, dt * 1.4);
-        if (!hid && w.t > f.next) { f.pad = null; f.next = w.t + 16 + 22 * h2(f.seed, Math.round(w.t)); w.ring(f, 1); p.dip = w.t; }
-        return 0;
+        /* up on the log in the sun: it crawls to the middle and lies along it; later it walks off the side it faces */
+        const at = from(p);
+        f.perch = min(1, f.perch + dt * 1.6);
+        if (hid) { f.v = 0; f.walk = 0; return 0; }
+        if (!f.off && (f.meal || w.t > f.next)) f.off = sin(f.meal ? atan2(f.meal.y - p.y, f.meal.x - p.x) - p.a : f.a - p.a) >= 0 ? 1 : -1;
+        let off, pace;
+        if (f.off) { off = near(p.a + f.off * PI / 2); pace = f.meal ? 70 : 34; }
+        else if (at.d > 7 * w.K) { off = near(atan2(-at.dy, -at.dx)); pace = min(34, 5 + at.d / w.K); }
+        else { off = near(cos(f.a - p.a) >= 0 ? p.a : p.a + PI); pace = 0; }
+        toward(f, off, 2.4, dt, f.meal ? 2.6 : 1.3);
+        f.v = lerp(f.v || 0, pace * max(0, cos(off)) ** 3, min(1, dt * 5));
+        f.walk = lerp(f.walk, clamp((f.v + abs(f.turn) * 18) / 24, 0, 1), min(1, dt * 6)); f.phase += dt * 7 * f.walk;
+        if (f.off && at.bark > f.L0 * 0.2 * w.K) { f.pad = null; f.off = 0; f.next = w.t + 16 + 22 * h2(f.seed, Math.round(w.t)); w.ring(f, 1.1); p.dip = w.t; }
+        return f.v;
       }
+      f.walk = 0;
       if (hid) { f.v = (f.v || 0) * Math.exp(-dt * 2); f.a += 0.25 * dt * (f.seed % 2 ? 1 : -1); f.perch = max(0, f.perch - dt); return f.v; }
       if (f.goal === null && w.t > f.next && !f.meal) {
         let best = 900 * w.K;
@@ -2309,9 +2335,10 @@ void main() {
       }
       f.perch = max(0, f.perch - dt * 0.9);
       if (f.goal !== null) {
-        const q = w.pads[f.goal], dx = q.x - f.nx * w.vw, dy = q.y - f.ny * w.vh, d = hypot(dx, dy), to = atan2(dy, dx);
-        aim = atan2(sin(to - f.a), cos(to - f.a)); urge = max(urge, 0.12);
-        if (d < q.r * 0.75) { f.pad = f.goal; f.goal = null; f.next = w.t + 13 + 16 * h2(f.seed, Math.round(w.t)); q.dip = w.t; w.ring(f, 1.1); }
+        const q = w.pads[f.goal], at = from(q);
+        aim = near(atan2(-at.dy, -at.dx)); urge = max(urge, 0.12);
+        /* nose against the bark: up it goes */
+        if (at.bark < f.L0 * 0.36 * w.K) { f.pad = f.goal; f.goal = null; f.next = w.t + 17 + 16 * h2(f.seed, Math.round(w.t)); q.dip = w.t; w.ring(f, 1); }
       }
       toward(f, aim, 0.9 + 3 * urge, dt, 0.5 + 2.4 * urge);
       f.phase += dt * (2.2 + 7 * urge);
@@ -2319,7 +2346,7 @@ void main() {
       return f.v;
     },
     draw(f, pen, C) {
-      const out = 1 - (f.in || 0), row = sin(f.phase) * (1 - f.perch), leg = { c: C.skin };
+      const out = 1 - (f.in || 0), row = sin(f.phase) * (1 - f.perch * (1 - f.walk)), leg = { c: C.skin };
       if (out > 0.06) {
         both(s => {
           const reach = 0.27 * out + 0.12, a = 0.95 + 0.42 * row, b = 2.35 - 0.3 * row;
@@ -2490,6 +2517,7 @@ void main() {
    * of it may show near the clock, and `plot(tile, its alpha, glyph, its colour, its alpha)`.
    * The rest are drawn with the animals' pencil, put down by `put(x, y, size, angle, shadow)`.
    */
+  const BOLE = outline([[0.95, 0], [0.94, 0.2], [0.6, 0.235], [0.2, 0.265], [-0.25, 0.24], [-0.6, 0.262], [-0.9, 0.225], [-1, 0.1], [-0.95, -0.02], [-1, -0.14], [-0.88, -0.23], [-0.5, -0.25], [-0.1, -0.27], [0.35, -0.24], [0.7, -0.25], [0.94, -0.2]]);
   const LILY = oval(1, 1), REED = outline([[0, 0.012], [0.3, 0.035], [0.7, 0.028], [1, 0]], true);
   const SCALLOP = outline([[-0.45, 0.1], [-0.3, 0.2], [0.1, 0.5], [0.42, 0.38], [0.5, 0]], true);
   const STARFISH = outline(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.36 : 1; return [r * cos(i / 10 * TAU), r * sin(i / 10 * TAU)]; }));
@@ -2616,6 +2644,17 @@ void main() {
       for (const [n, len, turn] of [[8, 0.78, 0], [7, 0.52, 0.3]]) for (let j = 0; j < n; j++)
         pen.shape(PETAL, 0, 0, turn + j / n * TAU, len, len * 0.8, { round: 0.14, light: len > 0.6 ? 0.9 : 1.08, skin: (u, v, d) => d < 0.035 ? mul(out, 0.76) : mixC(inn, out, sstep(0.3, 0.95, u)) });
       pen.shape(HEART, 0, 0, 0, 0.9, 0.9, { round: 0.1, c: [250, 200, 70] });
+    },
+    /* an old trunk seen from above: grained bark, a snapped branch, a sawn end with its rings, and moss creeping over it */
+    log(pen, P, p) {
+      const h = k => h2(p.seed, k), bark = P.dark ? [104, 74, 52] : [158, 122, 92], deep = mul(bark, 0.66), wood = P.dark ? [196, 158, 108] : [226, 194, 146], moss = P.dark ? [78, 122, 56] : [134, 172, 92], lush = P.dark ? [122, 164, 74] : [170, 202, 112], s = h(1) < 0.5 ? 1 : -1;
+      pen.limb(-0.34, s * 0.16, -0.44, s * 0.42, 0.06, 0.045, { skin: u => u > 0.72 ? wood : bark });
+      pen.shape(BOLE, 0, 0, 0, 1, 1, { round: 0.2, skin: (u, v, d) => {
+        const m = noise(u * 3.4 + p.seed, v * 6, 21) + 0.22 * noise(u * 11, v * 13, 22) - (abs(v + s * 0.07) > 0.15 ? 0.1 : 0);
+        if (m > 0.62) return m > 0.8 ? lush : moss;
+        return noise(u * 2.6, v * 19 + p.seed, 23) > 0.6 ? deep : bark;
+      } });
+      pen.shape(LILY, 0.93, 0, 0, 0.075, 0.2, { round: 0.8, skin: (u, v) => hypot(u, v) < 0.45 ? mul(wood, 0.74) : wood });
     },
     reeds(pen, P, s) {
       /* tufts leaning in over the water from its banks */

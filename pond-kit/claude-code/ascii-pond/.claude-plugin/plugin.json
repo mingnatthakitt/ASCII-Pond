@@ -2,5 +2,6 @@
   "name": "ascii-pond",
   "version": "1.0.0",
   "description": "Koi drawn in text characters swim behind your conversation. Press the water for a ripple.",
-  "author": { "name": "mingnatthakitt" }
+  "author": { "name": "mingnatthakitt" },
+  "license": "MIT"
 }
