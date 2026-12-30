@@ -1,0 +1,6 @@
+build/
+.DS_Store
+._*
+xcuserdata/
+# a copy of extension/, made by build.sh
+AsciiPond/AsciiPond Extension/Resources/
