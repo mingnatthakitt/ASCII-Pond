@@ -1,4 +1,4 @@
-export type Animal = "koi" | "butterflies" | "dragonflies" | "frogs" | "crabs" | "jellyfish" | "cranes" | "ducks" | "turtles" | "fireflies" | "foxes";
+export type Animal = "koi" | "jellyfish" | "turtles" | "ducks" | "frogs" | "crabs" | "foxes" | "dragonflies" | "butterflies" | "fireflies" | "cranes" | "dragons";
 
 /** Six-digit hex colours. What is left out comes from the "pond" theme, or from "light" where `dark` is false. */
 export interface Palette {

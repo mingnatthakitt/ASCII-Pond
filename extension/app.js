@@ -6,7 +6,7 @@
  * Modified from ASCII Koi for this extension: the animals, search, shortcuts,
  * and settings kept in the extension's own storage.
  *
- *   ?animal=koi,frogs            one animal, or several to mix: koi|butterflies|dragonflies|frogs|crabs|jellyfish|cranes|ducks|turtles|fireflies|foxes
+ *   ?animal=koi,frogs            one animal, or several to mix: koi|jellyfish|turtles|ducks|frogs|crabs|foxes|dragonflies|butterflies|fireflies|cranes|dragons
  *   ?theme=pond|black|light    the water (remembered when you switch)
  *   ?title=One%20Page&tag=is%20all%20you%20need   your own words instead of the clock
  *   ?ui=0                       no controls (for a wallpaper or a recording)
@@ -19,7 +19,8 @@
   const root = document.documentElement;
   const q = new URLSearchParams(location.search);
   const THEMES = ["pond", "black", "light"];
-  const ANIMALS = ["koi", "butterflies", "dragonflies", "frogs", "crabs", "jellyfish", "cranes", "ducks", "turtles", "fireflies", "foxes"];
+  /* in the water, on it, on the ground, in the air */
+  const ANIMALS = ["koi", "jellyfish", "turtles", "ducks", "frogs", "crabs", "foxes", "dragonflies", "butterflies", "fireflies", "cranes", "dragons"];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   /*
    * Settings live in the extension's storage: Safari may give the page a new
@@ -137,8 +138,8 @@
   function mark() {
     for (const b of picks) b.setAttribute("aria-checked", String(b.dataset.themePick === root.dataset.theme));
     for (const b of animalPicks) b.setAttribute("aria-pressed", String(animals.includes(b.dataset.animalPick)));
-    for (const el of document.querySelectorAll(".touch-word")) el.textContent = animals.length > 1 ? "touch" : { butterflies: "flower", cranes: "gust", crabs: "sand puff", ducks: "dive", turtles: "hide", fireflies: "flash", foxes: "snowball" }[animals[0]] || "ripple";
-    for (const el of document.querySelectorAll(".food-word")) el.textContent = animals.length > 1 ? "feed" : { koi: "fish food", butterflies: "nectar", dragonflies: "gnats", frogs: "flies", crabs: "shrimp", jellyfish: "plankton", cranes: "little fish", ducks: "bread", turtles: "lettuce", fireflies: "dew", foxes: "mice" }[animals[0]];
+    for (const el of document.querySelectorAll(".touch-word")) el.textContent = animals.length > 1 ? "touch" : { butterflies: "flower", cranes: "gust", crabs: "sand puff", ducks: "dive", turtles: "hide", fireflies: "flash", foxes: "snowball", dragons: "firework" }[animals[0]] || "ripple";
+    for (const el of document.querySelectorAll(".food-word")) el.textContent = animals.length > 1 ? "feed" : { koi: "fish food", butterflies: "nectar", dragonflies: "gnats", frogs: "flies", crabs: "shrimp", jellyfish: "plankton", cranes: "little fish", ducks: "bread", turtles: "lettuce", fireflies: "dew", foxes: "mice", dragons: "pearl" }[animals[0]];
   }
   /*
    * A new water, or a new animal, spreads like a ripple from where you chose it: the old frame
@@ -234,7 +235,7 @@
   /* the groups of varieties an animal has: [key in settings.off, heading, [[label, colour, value]]] */
   const varietiesOf = name => name === "koi"
     ? [["koi", "Koi colours", KOI], ["patterns", "Koi patterns", [["two-colour", "", "kohaku"], ["black-spotted", "", "sanke"], ["red crown", "", "tancho"]]]]
-    : [[name, `${{ butterflies: "Butterfly", dragonflies: "Dragonfly", frogs: "Frog", crabs: "Crab", jellyfish: "Jellyfish", cranes: "Crane", ducks: "Duck", turtles: "Turtle", fireflies: "Firefly", foxes: "Fox" }[name]} colours`, window.AsciiKoi.species[name].kinds.map(([n, c]) => [n, c, n])]];
+    : [[name, `${{ butterflies: "Butterfly", dragonflies: "Dragonfly", frogs: "Frog", crabs: "Crab", jellyfish: "Jellyfish", cranes: "Crane", ducks: "Duck", turtles: "Turtle", fireflies: "Firefly", foxes: "Fox", dragons: "Dragon" }[name]} colours`, window.AsciiKoi.species[name].kinds.map(([n, c]) => [n, c, n])]];
   function toggleVariety(key, value, all) {
     const off = new Set(settings.off[key] || []);
     off.has(value) ? off.delete(value) : off.add(value);

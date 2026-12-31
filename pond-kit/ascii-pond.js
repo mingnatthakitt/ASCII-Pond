@@ -744,7 +744,7 @@ void main() {
       const art = global.AsciiKoi.scenery, solid = P.dark ? 0.88 : 0.94;
       if (!art || !set.scenery) return;
       if (dry() || place === "sky") {
-        const cell = art[place](P, { t, vw, vh, K });
+        const cell = art[place](P, { t, vw, vh, K, warm: has("dragons") });
         for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
           const x = c * cw + cw / 2, y = r * ch + ch / 2;
           cell(x, y, c, r, 0.15 + 0.85 * dimAt(x, y), (...a) => plot(i, ...a));
@@ -775,6 +775,10 @@ void main() {
           art[p.log ? "log" : "pad"](pen, P, p, t);
         }
       }
+      if (has("koi")) art.garden(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("ducks")) art.banks(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("jellyfish")) art.reef(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("dragons") && place === "sky") art.lanterns(pen, P, { t, vw, vh, K, put: put1 });
       if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K, put: put1 });
     }
 
@@ -1666,7 +1670,7 @@ void main() {
 
 /*
  * The other animals of the pond: butterfly, dragonfly, frog, crab, jellyfish,
- * crane, duck, turtle, firefly and fox. Each is drawn by the koi's engine (pond.js) from sculpted
+ * crane, duck, turtle, firefly, fox and dragon. Each is drawn by the koi's engine (pond.js) from sculpted
  * outlines, so it gets the same cells, light, shadow and clock tint.
  *
  * An animal gives: its size and pace, how it moves (`move` returns its speed)
@@ -2511,6 +2515,111 @@ void main() {
     }
   };
 
+  /* ── Chinese dragon ── */
+  const MUZZLE = outline([[0.12, 0], [0.115, 0.036], [0.088, 0.042], [0.06, 0.036], [0.03, 0.062], [-0.015, 0.068], [-0.05, 0.045], [-0.06, 0]], true);
+  const TUFT = outline([[0.02, 0], [0, 0.028], [-0.05, 0.036], [-0.1, 0.018], [-0.15, 0.022], [-0.12, 0], [-0.14, -0.016], [-0.08, -0.03], [-0.02, -0.024]]);
+  /* the flaming pearl every dragon chases */
+  const pearl = {
+    air: true, count: 3, spread: 2,
+    move(p, age, dt, K) { p.x += sin(age * 0.8 + p.seed) * 9 * K * dt; p.y += cos(age * 0.65 + p.seed) * 7 * K * dt; },
+    draw(p, x, y, t, c, P) {
+      /* a round, glowing pearl in a ring of little flames */
+      for (let j = 0; j < 6; j++) { const a = j / 6 * TAU + t * 1.1 + p.seed, w = 0.85 + 0.15 * sin(t * 7 + j * 2 + p.seed); c.text(x + cos(a) * 21 * w, y + sin(a) * 21 * w, j % 2 ? "*" : "+", j % 2 ? [255, 190, 76] : [238, 116, 52], 0.95, 1.1); }
+      const rim = P.dark ? [238, 190, 112] : [222, 160, 84], pale = [255, 236, 196];
+      c.block(x, y, 2.5, 1.3, rim, 1, 0.5); c.block(x, y, 1.6, 2, rim, 1); c.block(x, y, 1.7, 1.1, pale, 1); c.block(x, y, 1, 1.5, pale, 1); c.block(x - 4, y - 4, 0.6, 0.45, [255, 255, 255], 1);
+    }
+  };
+  /* a firework goes up where you click; when it has burst, the nearest dragons come round to see */
+  const firework = {
+    size: 74, life: 2.3, over: true, reach: 170, curious: 2,
+    draw(e, age, pen, P) {
+      const hues = [[[255, 210, 90], [240, 84, 60]], [[255, 236, 170], [236, 164, 40]], [[180, 240, 200], [60, 180, 130]], [[255, 196, 220], [226, 80, 140]]], [hot, cool] = hues[e.seed % hues.length], fade = 1 - (age / 2.3) ** 2;
+      if (age < 0.35) pen.halo(0, 0, 9, hot, (1 - age / 0.35) * 0.9);
+      for (const [n, far, turn] of [[16, 2.5, 0], [11, 1.6, 0.2], [6, 0.8, 0.5]]) for (let j = 0; j < n; j++) {
+        const a = turn + j / n * TAU, reach = q => far * (1 - Math.exp(-max(0, age - q) * 3.2)) * (0.92 + 0.16 * h2(e.seed, j));
+        for (let q = 0; q < 5; q++) {
+          const at = age - q * 0.1; if (at <= 0) break;
+          const d = reach(q * 0.1), twinkle = 0.7 + 0.3 * sin(age * 22 + j * 3 + q);
+const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, cool, q / 4) : mixC(cool, hot, 0.25), show = fade * twinkle * (1 - q * 0.17);
+          if (q < 3) pen.spark(x, y, q ? "+" : "*", c, mixC(c, [255, 255, 255], 0.6), show); else pen.glyph(x, y, ".", c, show);
+        }
+      }
+    }
+  };
+  const STEP = 5, JOINTS = 30, WEAVE = 200;
+  species.dragons = {
+    food: pearl, layer: 4, reach: 0.13, effect: firework, kinds: [["red", "#cf3b2c"], ["jade", "#2f9e78"], ["azure", "#3a78cc"], ["gold", "#e0a52e"]],
+    name: "dragons", size: [350, 390], depth: [0.9, 1], speed: [58, 70], crowd: 0.15, space: 0.7, wander: 0.5, enter: 0.2,
+    lift: 11, high: () => 0.8,
+    colours: P => [
+      { scale: [204, 58, 46], dark: [160, 38, 38], belly: [246, 200, 112], mane: [248, 176, 66], horn: [250, 232, 186] },
+      { scale: [52, 160, 122], dark: [32, 120, 96], belly: [222, 234, 176], mane: [244, 190, 96], horn: [250, 238, 204] },
+      { scale: [68, 132, 208], dark: [44, 96, 172], belly: [206, 228, 244], mane: [226, 170, 92], horn: [248, 230, 190] },
+      { scale: [232, 176, 58], dark: [198, 134, 36], belly: [255, 238, 184], mane: [214, 76, 50], horn: [255, 246, 226] }
+    ],
+    make(f) { const lap = f.j * 2.4 + 5.6; f.nx = 0.5 + 0.38 * cos(lap); f.ny = 0.5 + 0.35 * sin(lap); f.a = f.way = lap + PI / 2; f.v = f.cruise; f.trail = null; },
+    move(f, dt, aim, urge, w) {
+      /* it swims through the air: the head weaves from side to side along its way, and the body follows where the head has been */
+      if (!f.meal && f.flee < 0.02 && !(w.t > f.seekFrom && w.t < f.seekUntil)) {
+        /* at ease it circles the pond, round the clock and not behind it */
+        const lap = atan2((f.ny - 0.5) / 0.35, (f.nx - 0.5) / 0.38) + 0.6;
+        aim = atan2((0.5 + 0.35 * sin(lap) - f.ny) * w.vh, (0.5 + 0.38 * cos(lap) - f.nx) * w.vw) - f.a; urge = 0.12;
+      }
+      const own = aim + atan2(sin(f.a - f.way), cos(f.a - f.way)), off = atan2(sin(own), cos(own));
+      f.turn = lerp(f.turn, clamp(off * (0.7 + 1.8 * urge), -0.55 - urge, 0.55 + urge), min(1, dt * 4)); f.way += f.turn * dt;
+      f.v = lerp(f.v, f.cruise * (1 + 1.6 * urge), min(1, dt * 2));
+      f.phase += dt * f.v / WEAVE * TAU;
+      f.a = f.way + 0.8 * sin(f.phase) * (1 - 0.6 * min(1, urge * 1.4));
+      const X = f.nx * w.vw / w.K, Y = f.ny * w.vh / w.K, p = f.trail && f.trail[0], n = Math.ceil(f.L0 / STEP) + 2;
+      if (!p || hypot(p[0] - X, p[1] - Y) > 60) f.trail = Array.from({ length: n }, (_, q) => { const b = q * STEP, side = 24 * sin(f.phase - b / WEAVE * TAU) - 24 * sin(f.phase); return [X - cos(f.way) * b - sin(f.way) * side, Y - sin(f.way) * b + cos(f.way) * side]; });
+      else {
+        /* a point every few steps, evenly, however long the step */
+        let d = hypot(p[0] - X, p[1] - Y);
+        while (d >= STEP) { const q = f.trail[0], u = STEP / d; f.trail.unshift([lerp(q[0], X, u), lerp(q[1], Y, u)]); d -= STEP; }
+        f.trail.length = n;
+      }
+      f.at = [X, Y];
+      return f.v;
+    },
+    draw(f, pen, C) {
+      if (!f.trail) return;
+      const ca = cos(f.a), sa = sin(f.a), [X, Y] = f.at, first = hypot(f.trail[0][0] - X, f.trail[0][1] - Y);
+      const spot = b => {
+        let p = [X, Y], q = f.trail[0], u = first > 0.01 ? b / first : 1;
+        if (b > first) { const k = (b - first) / STEP, i = min(f.trail.length - 2, k | 0); p = f.trail[i]; q = f.trail[i + 1]; u = k - i; }
+        const dx = (lerp(p[0], q[0], u) - X) / f.L0, dy = (lerp(p[1], q[1], u) - Y) / f.L0;
+        return [dx * ca + dy * sa, dy * ca - dx * sa];
+      };
+      const spine = Array.from({ length: JOINTS + 1 }, (_, j) => spot(j / JOINTS * f.L0 * 0.94));
+      const thick = u => (0.027 + 0.02 * sstep(0.08, 0.34, u)) * (1 - 0.74 * sstep(0.5, 1.05, u));
+      const dir = j => { const a = spine[max(0, j - 1)], b = spine[min(JOINTS, j + 1)]; return atan2(a[1] - b[1], a[0] - b[0]); };
+      /* the tail ends in a flame */
+      const end = spine[JOINTS], ta = dir(JOINTS), lick = 0.12 * sin(pen.t * 5 + f.seed);
+      for (const [turn, k] of [[0.55, 0.5], [-0.55, 0.5], [0, 0.8]]) pen.shape(TUFT, end[0], end[1], ta + turn + lick, k, k, { round: 0.03, c: turn ? mul(C.mane, 0.84) : C.mane });
+      /* four short legs with soft paws, rowing in turn */
+      for (const [j, ph] of [[20, 0], [9, 1.6]]) both(s => {
+        const [x, y] = spine[j], a = dir(j), swing = 0.4 * sin(f.phase + ph + (s > 0 ? 0 : PI)), out = a + s * (1.15 + 0.3 * swing), r = thick(j / JOINTS);
+        const kx = x + cos(out) * (r + 0.036), ky = y + sin(out) * (r + 0.036), fa = a + s * (0.3 - 0.5 * swing), hx = kx + cos(fa) * 0.032, hy = ky + sin(fa) * 0.032;
+        pen.limb(x, y, kx, ky, 0.022, 0.018, { c: C.dark }); pen.limb(kx, ky, hx, hy, 0.018, 0.019, { c: C.scale });
+        for (const t of [-0.75, 0, 0.75]) pen.limb(hx + cos(fa + t) * 0.02, hy + sin(fa + t) * 0.02, hx + cos(fa + t) * 0.027, hy + sin(fa + t) * 0.027, 0.007, 0.007, { c: C.horn });
+      });
+      /* the body: plain, faintly banded, with a dotted crest down the back */
+      for (let j = JOINTS - 1; j >= 0; j--) {
+        const [ax, ay] = spine[j + 1], [bx, by] = spine[j];
+        pen.limb(ax, ay, bx, by, thick((j + 1) / JOINTS), thick(j / JOINTS), { skin: (u, v) => abs(v) < 0.26 && j % 2 ? C.mane : j % 2 && abs(v) > 0.55 ? C.dark : C.scale });
+      }
+      /* a ruff fans out behind the cheeks */
+      for (let q = -2; q <= 2; q++) { const a = PI + q * 0.52 + 0.07 * sin(pen.t * 2.6 + q + f.seed); pen.shape(TUFT, -0.02 + cos(a) * 0.045, sin(a) * 0.05, a + PI, 0.5, 0.75, { round: 0.03, c: q % 2 ? mul(C.mane, 0.84) : C.mane }); }
+      /* whiskers, long and waving */
+      both(s => { let x = 0.13, y = s * 0.04; for (let j = 1; j <= 8; j++) { const u = j / 8, nx = 0.13 + 0.05 * sin(u * PI) - 0.17 * u * u, ny = s * (0.04 + 0.12 * Math.sqrt(u)) + 0.014 * u * sin(pen.t * 2.4 - j * 0.8 + s); pen.line(x, y, nx, ny, C.mane, 1); x = nx; y = ny; } });
+      /* a broad, blunt face with big eyes set wide */
+      pen.shape(MUZZLE, 0.01, 0, 0, 1.22, 1.22, { round: 0.06, skin: (u, v) => u > 0.088 ? C.belly : C.scale });
+/* antlers, out and back past the ruff, with one tine */
+      both(s => { pen.limb(-0.02, s * 0.034, -0.075, s * 0.105, 0.011, 0.01, { c: C.horn }); pen.limb(-0.075, s * 0.105, -0.155, s * 0.128, 0.01, 0.007, { c: C.horn }); pen.limb(-0.072, s * 0.1, -0.06, s * 0.15, 0.008, 0.007, { c: C.horn }); });
+      both(s => { pen.limb(0.045, s * 0.046, 0.062, s * 0.046, 0.017, 0.017, { c: C.horn }); pen.eye(0.055, s * 0.046, C.horn); });
+    }
+  };
+
   /*
    * ── where they live ──
    * `beach`, `meadow` and `sky` are asked for every open cell: they get its place, how much
@@ -2519,6 +2628,9 @@ void main() {
    */
   const BOLE = outline([[0.95, 0], [0.94, 0.2], [0.6, 0.235], [0.2, 0.265], [-0.25, 0.24], [-0.6, 0.262], [-0.9, 0.225], [-1, 0.1], [-0.95, -0.02], [-1, -0.14], [-0.88, -0.23], [-0.5, -0.25], [-0.1, -0.27], [0.35, -0.24], [0.7, -0.25], [0.94, -0.2]]);
   const LILY = oval(1, 1), REED = outline([[0, 0.012], [0.3, 0.035], [0.7, 0.028], [1, 0]], true);
+  const STONE = outline([[1, 0.05], [0.82, 0.55], [0.3, 0.78], [-0.35, 0.8], [-0.9, 0.42], [-1, -0.1], [-0.7, -0.6], [-0.1, -0.76], [0.6, -0.62]]);
+  const MAPLE = outline([[1, 0], [0.55, 0.16], [0.6, 0.36], [0.72, 0.78], [0.3, 0.52], [0.06, 0.5], [-0.16, 0.86], [-0.24, 0.38], [-0.62, 0.42], [-0.4, 0.08], [-0.42, 0]], true);
+  const KELP = outline([[0, 0], [0.25, 0.14], [0.55, 0.2], [0.85, 0.1], [1, 0]], true);
   const SCALLOP = outline([[-0.45, 0.1], [-0.3, 0.2], [0.1, 0.5], [0.42, 0.38], [0.5, 0]], true);
   const STARFISH = outline(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.36 : 1; return [r * cos(i / 10 * TAU), r * sin(i / 10 * TAU)]; }));
   const BOUGHS = outline(Array.from({ length: 22 }, (_, i) => { const r = i % 2 ? 0.72 : 1; return [r * cos(i / 22 * TAU), r * sin(i / 22 * TAU)]; }));
@@ -2622,8 +2734,8 @@ void main() {
       }
     },
     sky(P, s) {
-      /* clouds between the cranes and the pond, sliding back as they fly: lit from the upper left, grey beneath */
-      const lit = P.dark ? [214, 224, 232] : [255, 255, 255], grey = P.dark ? [104, 128, 146] : [172, 188, 202];
+      /* clouds between the cranes and the pond, sliding back as they fly: lit from the upper left, grey beneath; for the dragons, at sunset */
+      const lit = s.warm ? (P.dark ? [246, 200, 160] : [255, 240, 220]) : P.dark ? [214, 224, 232] : [255, 255, 255], grey = s.warm ? (P.dark ? [132, 82, 108] : [226, 178, 164]) : P.dark ? [104, 128, 146] : [172, 188, 202];
       const puffs = (x, y) => noise(x / 250, y / 120, 61) * 0.62 + noise(x / 92, y / 56, 27) * 0.27 + noise(x / 34, y / 26, 15) * 0.11;
       return (x, y, c, r, dim, plot) => {
         const X = x / s.K * 1.85 + s.t * 11, Y = y / s.K * 1.85 + s.t * 2, d = puffs(X, Y);
@@ -2656,6 +2768,84 @@ void main() {
       } });
       pen.shape(LILY, 0.93, 0, 0, 0.075, 0.2, { round: 0.8, skin: (u, v) => hypot(u, v) < 0.45 ? mul(wood, 0.74) : wood });
     },
+    /* a garden pond: mossy stones along its banks, and maple leaves adrift on the water */
+    garden(pen, P, s) {
+      const grey = P.dark ? [112, 120, 122] : [166, 172, 172], moss = P.dark ? [74, 112, 58] : [138, 172, 98];
+      for (const [j, X, Y, k, dx, dy] of [[0, 0, 0, 74, 0, 6], [1, 0, 0, 50, 88, -4], [2, 0, 0, 40, 4, 76], [3, 1, 1, 80, -4, -10], [4, 1, 1, 52, -94, 4], [5, 1, 1, 42, 4, -90], [6, 1, 0, 46, 0, 8], [7, 1, 0, 32, -56, -2], [8, 0, 1, 48, 2, -8], [9, 0, 1, 32, 58, 4]]) {
+        const tone = mul(grey, 0.84 + 0.3 * h2(j, 61));
+        s.put(X * s.vw + dx * s.K, Y * s.vh + dy * s.K, k * s.K, h2(j, 62) * TAU, 2);
+        pen.shape(STONE, 0, 0, 0, 1, 1, { round: 0.5, skin: (u, v) => { const m = noise(u * 2.2 + j * 5, v * 2.2, 33); return m > 0.6 ? moss : m > 0.52 ? mixC(moss, tone, 0.5) : noise(u * 7, v * 7, j) > 0.7 ? mul(tone, 0.84) : tone; } });
+      }
+      const n = Math.round(clamp(s.vw * s.vh / 150000, 4, 12)), hues = [[204, 62, 40], [226, 118, 44], [232, 168, 60], [170, 44, 44]];
+      for (let j = 0; j < n; j++) {
+        const h = q => h2(j * 67 + 3, q), W = s.vw + 80 * s.K, x = ((j * 0.618034 + 0.2 + s.t * (0.0016 + 0.0014 * h(1))) % 1) * W - 40 * s.K, y = ((j * 0.754878 + 0.42) % 1) * s.vh + 12 * s.K * sin(s.t * 0.23 + j * 2), hue = hues[Math.floor(h(2) * 4)];
+        s.put(x, y, (17 + 6 * h(3)) * s.K, h(4) * TAU + 0.25 * sin(s.t * 0.31 + j), 1);
+        pen.shape(MAPLE, 0, 0, 0, 1, 1, { round: 0.12, skin: (u, v) => abs(v) < 0.07 ? mul(hue, 0.72) : hue });
+        pen.limb(-0.4, 0, -0.85, 0.08, 0.04, 0.03, { c: mul(hue, 0.7) });
+      }
+    },
+    /* grassy banks at two corners, a nest with eggs on one of them, and duckweed drifting in rafts */
+    banks(pen, P, s) {
+      const turf = P.dark ? [58, 98, 50] : [134, 176, 100], lush = P.dark ? [84, 130, 60] : [160, 198, 116], n = Math.round(clamp(s.vw * s.vh / 160000, 4, 10));
+      for (let j = 0; j < n; j++) {
+        const h = q => h2(j * 59 + 17, q), W = s.vw + 100 * s.K, x = ((j * 0.618034 + 0.36 + s.t * 0.0013) % 1) * W - 50 * s.K, y = ((j * 0.754878 + 0.2) % 1) * s.vh;
+        for (let q = 0; q < 8; q++) {
+          const a = q * 2.4 + h(9), d = 11 * Math.sqrt(q);
+          s.put(x + (cos(a) * d + sin(s.t * 0.4 + q)) * s.K, y + sin(a) * d * 0.8 * s.K, (5 + 3 * h(q)) * s.K, a, 1);
+          pen.shape(LILY, 0, 0, 0, 1, 1, { round: 0.5, c: h(q + 11) < 0.5 ? (P.dark ? [104, 156, 62] : [142, 188, 88]) : P.dark ? [138, 184, 82] : [168, 206, 108] });
+        }
+      }
+      for (const [j, X, Y, a] of [[0, 1, 0, PI * 0.75], [1, 0, 1, -PI * 0.25]]) {
+        const cx = X * s.vw, cy = Y * s.vh, R = 150;
+        s.put(cx, cy, R * s.K, 0, 2);
+        pen.shape(LILY, 0, 0, 0, 1.12, 0.86, { round: 0.12, skin: (u, v, d) => d < 0.05 ? (P.dark ? [110, 84, 54] : [184, 154, 112]) : noise(u * 9, v * 9, j + 4) > 0.56 ? lush : turf });
+        for (let q = 0; q < 15; q++) {
+          /* blades leaning out over the water */
+          const h = k => h2(j * 91 + q * 7 + 2, k), b = a + (q / 14 - 0.5) * 1.75, sway = 0.07 * sin(s.t * 0.8 + q * 0.7 + j);
+          s.put(cx + cos(b) * R * 1.0 * s.K, cy + sin(b) * R * 0.76 * s.K, (40 + 34 * h(1)) * s.K, b + (h(2) - 0.5) * 0.9 + sway, 2);
+          pen.shape(REED, 0, 0, 0, 1, 2.2, { round: 0.04, c: mixC(P.dark ? [66, 122, 58] : [104, 158, 84], P.dark ? [156, 186, 84] : [166, 196, 104], h(3)) });
+        }
+        if (j) continue;
+        s.put(cx + cos(a) * 76 * s.K, cy + sin(a) * 76 * s.K, 40 * s.K, 0.4, 1);
+        pen.shape(LILY, 0, 0, 0, 1, 0.88, { round: 0.35, skin: (u, v) => hypot(u, v) < 0.6 ? [92, 64, 40] : noise(atan2(v, u) * 5, hypot(u, v) * 9, 3) > 0.5 ? [196, 156, 92] : [156, 116, 66] });
+        for (const [x, y, t] of [[-0.2, -0.16, 0.5], [0.24, -0.08, -0.6], [0, 0.26, 0.1]]) pen.shape(LILY, x, y, t, 0.27, 0.21, { round: 0.6, c: [238, 234, 214] });
+      }
+    },
+    /* the sea floor along the bottom edge: kelp swaying up from it, and branching coral between */
+    reef(pen, P, s) {
+      const far = s.vh + 6 * s.K, deep = P.dark ? [38, 92, 66] : [112, 164, 124], tip = P.dark ? [104, 148, 70] : [156, 190, 112];
+      for (const [j, X, tall] of [[0, 0.025, 230], [1, 0.075, 160], [2, 0.13, 105], [3, 0.88, 120], [4, 0.935, 190], [5, 0.98, 250]]) {
+        const H = min(tall * s.K, s.vh * 0.6), n = 9; let x = X * s.vw, y = far, a = -PI / 2;
+        for (let q = 0; q < n; q++) {
+          const u = q / n, b = -PI / 2 + (0.1 + 0.32 * u) * sin(s.t * 0.7 - q * 0.5 + j * 1.7), len = H / n, leaf = mixC(deep, tip, u), side = q % 2 ? 1 : -1;
+          s.put(x, y, len, b, 2);
+          pen.shape(KELP, 0.3, 0, side * (0.75 + 0.12 * sin(s.t * 0.9 + q)), 1.9 - 0.7 * u, 1.9 - 0.7 * u, { round: 0.12, c: leaf });
+          pen.limb(0, 0, 1, 0, 0.16, 0.14, { c: mul(leaf, 0.76) });
+          x += cos(b) * len; y += sin(b) * len; a = b;
+        }
+        s.put(x, y, H / n, a, 2); pen.shape(KELP, 0, 0, 0, 1.7, 1.5, { round: 0.12, c: tip });
+      }
+      const hues = [[236, 116, 104], [240, 166, 84], [196, 112, 190]];
+      const branch = (x, y, a, len, r, deep2, c) => {
+        const nx = x + cos(a) * len, ny = y + sin(a) * len;
+        pen.limb(x, y, nx, ny, r, r * 0.8, { skin: u => deep2 === 0 && u > 0.6 ? mixC(c, [255, 255, 255], 0.35) : c });
+        if (deep2 > 0) for (const t of [-0.52, 0.46]) branch(nx, ny, a + t, len * 0.78, r * 0.78, deep2 - 1, c);
+      };
+      for (const [j, X, k] of [[0, 0.2, 62], [1, 0.055, 54], [2, 0.8, 70], [3, 0.955, 52], [4, 0.27, 40]]) {
+        s.put(X * s.vw, far, k * s.K, 0, 2); branch(0, 0, -PI / 2 + 0.03 * sin(s.t * 0.6 + j), 0.5, 0.12, 3, P.dark ? hues[j % 3] : mixC(hues[j % 3], [255, 255, 255], 0.2));
+      }
+    },
+    /* paper lanterns let go into the evening, rising slowly among the clouds */
+    lanterns(pen, P, s) {
+      const n = Math.round(clamp(s.vw * s.vh / 190000, 4, 9));
+      for (let j = 0; j < n; j++) {
+        const h = q => h2(j * 43 + 29, q), H = s.vh + 160 * s.K, y = s.vh + 80 * s.K - ((j * 0.754878 + 0.1) * H + s.t * (6 + 5 * h(1)) * s.K) % H, x = ((j * 0.618034 + 0.09) % 1) * s.vw + 16 * s.K * sin(s.t * 0.24 + j * 2.3), glow = 0.9 + 0.1 * sin(s.t * 3 + j * 4), red = mul([224, 66, 44], glow);
+        s.put(x, y, (24 + 10 * h(2)) * s.K, 0.07 * sin(s.t * 0.7 + j), 3);
+        pen.limb(0, 0.85, 0, 1.45, 0.06, 0.05, { c: [240, 190, 80] });
+        pen.shape(LILY, 0, 0, 0, 0.95, 0.8, { round: 0.6, skin: (u, v) => abs(v) > 0.86 ? [240, 190, 80] : hypot(u * 1.2, v) < 0.5 ? mixC(red, [255, 206, 110], 0.6 * glow) : abs(sin(u * 5.2)) < 0.24 ? mul(red, 0.78) : red });
+        pen.limb(-0.32, -0.78, 0.32, -0.78, 0.1, 0.1, { c: [240, 190, 80] }); pen.limb(-0.32, 0.78, 0.32, 0.78, 0.1, 0.1, { c: [240, 190, 80] });
+      }
+    },
     reeds(pen, P, s) {
       /* tufts leaning in over the water from its banks */
       for (const [j, X, Y, a] of [[0, 0, 0.3, 0.15], [1, 0, 0.78, -0.35], [2, 1, 0.22, PI - 0.2], [3, 1, 0.66, PI + 0.3], [4, 0.24, 0, PI / 2 - 0.2], [5, 0.8, 0, PI / 2 + 0.25]]) {
@@ -2682,7 +2872,7 @@ const FONT_URL = new URL("./fonts/geist-mono.woff2", import.meta.url).href;
  *
  * See ascii-pond.d.ts for every option and HANDOFF.md for how to fit it into an app.
  */
-export const ANIMALS = ["koi", "butterflies", "dragonflies", "frogs", "crabs", "jellyfish", "cranes", "ducks", "turtles", "fireflies", "foxes"];
+export const ANIMALS = ["koi", "jellyfish", "turtles", "ducks", "frogs", "crabs", "foxes", "dragonflies", "butterflies", "fireflies", "cranes", "dragons"];
 
 const NIGHT = { ink: "#ebe6dc", accent: "#e8784f", koiLight: "#ece6da", koiDark: "#3a3632", dark: true };
 export const THEMES = {

@@ -6,7 +6,7 @@
  *
  * See ascii-pond.d.ts for every option and HANDOFF.md for how to fit it into an app.
  */
-export const ANIMALS = ["koi", "butterflies", "dragonflies", "frogs", "crabs", "jellyfish", "cranes", "ducks", "turtles", "fireflies", "foxes"];
+export const ANIMALS = ["koi", "jellyfish", "turtles", "ducks", "frogs", "crabs", "foxes", "dragonflies", "butterflies", "fireflies", "cranes", "dragons"];
 
 const NIGHT = { ink: "#ebe6dc", accent: "#e8784f", koiLight: "#ece6da", koiDark: "#3a3632", dark: true };
 export const THEMES = {

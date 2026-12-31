@@ -742,7 +742,7 @@ void main() {
       const art = global.AsciiKoi.scenery, solid = P.dark ? 0.88 : 0.94;
       if (!art || !set.scenery) return;
       if (dry() || place === "sky") {
-        const cell = art[place](P, { t, vw, vh, K });
+        const cell = art[place](P, { t, vw, vh, K, warm: has("dragons") });
         for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
           const x = c * cw + cw / 2, y = r * ch + ch / 2;
           cell(x, y, c, r, 0.15 + 0.85 * dimAt(x, y), (...a) => plot(i, ...a));
@@ -773,6 +773,10 @@ void main() {
           art[p.log ? "log" : "pad"](pen, P, p, t);
         }
       }
+      if (has("koi")) art.garden(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("ducks")) art.banks(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("jellyfish")) art.reef(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("dragons") && place === "sky") art.lanterns(pen, P, { t, vw, vh, K, put: put1 });
       if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K, put: put1 });
     }
 

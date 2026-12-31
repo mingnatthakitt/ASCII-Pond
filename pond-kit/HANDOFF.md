@@ -2,7 +2,7 @@
 
 For an agent (or a person) who has been asked to put ASCII Pond behind an app. Everything needed is in this folder.
 
-**What it is:** eleven kinds of animals drawn in text characters (koi, ducks, turtles, frogs, foxes and so on), each in its own surroundings, painted on a canvas. No dependencies, no network, no build step.
+**What it is:** twelve kinds of animals drawn in text characters (koi, turtles, ducks, foxes, Chinese dragons and so on), each in its own surroundings, painted on a canvas. No dependencies, no network, no build step.
 
 ## First, pick the route
 
@@ -69,7 +69,7 @@ All can be changed while it runs with `pond.set({ … })`. An unknown name or an
 
 | Option | Values | Default |
 |---|---|---|
-| `animals` | One or several of `koi butterflies dragonflies frogs crabs jellyfish cranes ducks turtles fireflies foxes` | `["koi"]` |
+| `animals` | One or several of `koi jellyfish turtles ducks frogs crabs foxes dragonflies butterflies fireflies cranes dragons` | `["koi"]` |
 | `theme` | `auto` (follows the system), `pond` (deep blue), `black`, `light`, or `{ water, ink, accent, koiLight, koiDark, dark }` | `auto` |
 | `opacity` | 0 to 1, over the water colour | `1` |
 | `quiet` | Up to two elements or boxes (or a function returning them) where animals fade, so words can be read | `null` |

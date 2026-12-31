@@ -4,34 +4,35 @@ A new tab page for Safari and Chrome, and a [background for other apps](#behind-
 
 **[Try it in your browser](https://mingnatthakitt.github.io/ASCII-Pond/)**: nothing to install. Or click any picture to open that pond.
 
-[![Frogs on lily pads behind the clock](docs/frogs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=frogs)
+[![Koi, frogs and dragonflies sharing a pond](docs/mix.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=koi,frogs,dragonflies)
 
 | | |
 |---|---|
-| [![Cranes above the clouds](docs/cranes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=cranes) | [![Butterflies over a meadow](docs/butterflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=butterflies) |
-| [![Crabs on a beach](docs/crabs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=crabs) | [![Dragonflies among the reeds](docs/dragonflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=dragonflies) |
-| [![Foxes in the snow](docs/foxes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=foxes) | [![Fireflies in long grass](docs/fireflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=fireflies) |
-| [![Ducks and their ducklings](docs/ducks.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=ducks) | [![A turtle basking on a mossy log](docs/turtles.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=turtles) |
+| [![Koi among garden stones and maple leaves](docs/koi.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=koi) | [![Jellyfish over kelp and coral](docs/jellyfish.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=jellyfish) |
+| [![A turtle basking on a mossy log](docs/turtles.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=turtles) | [![Ducks and their ducklings by a nest](docs/ducks.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=ducks) |
+| [![Frogs on lily pads](docs/frogs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=frogs) | [![Crabs on a beach](docs/crabs.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=crabs) |
+| [![Foxes in the snow](docs/foxes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=foxes) | [![Dragonflies among the reeds](docs/dragonflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=dragonflies) |
+| [![Butterflies over a meadow](docs/butterflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=butterflies) | [![Fireflies in long grass](docs/fireflies.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=fireflies) |
+| [![Cranes above the clouds](docs/cranes.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=cranes) | [![Chinese dragons and paper lanterns at sunset](docs/dragons.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=dragons) |
 
 ## The animals
 
 | Animal | Lives | Click | Right-click to feed |
 |---|---|---|---|
-| Koi | underwater | ripple | fish food |
-| Jellyfish | underwater | ripple | plankton |
+| Koi | in a garden pond, among mossy stones and maple leaves | ripple | fish food |
+| Jellyfish | in the sea, over kelp and coral | ripple | plankton |
+| Turtles | underwater, under the lily pads, and basking on mossy logs | into their shells | lettuce |
+| Ducks | on the water by a grassy bank, ducklings in tow | they dive, tails up | bread |
 | Frogs | on lily pads | ripple | flies |
+| Crabs | on a beach | a puff of sand | shrimp |
+| Foxes | in the snow | a snowball | mice |
 | Dragonflies | over the water, among reeds | ripple | gnats |
 | Butterflies | in a meadow | a flower opens | nectar |
-| Crabs | on a beach | a puff of sand | shrimp |
-| Cranes | above the clouds | a gust of wind | little fish |
-| Ducks | on the water, ducklings in tow | they dive, tails up | bread |
-| Turtles | underwater, under the lily pads, and basking on mossy logs | into their shells | lettuce |
 | Fireflies | in long grass at night | a flash that spreads | dew |
-| Foxes | in the snow | a snowball | mice |
+| Cranes | above the clouds | a gust of wind | little fish |
+| Dragons | among sunset clouds and paper lanterns | a firework | glowing pearls |
 
 Pick one, or mix several in the same pond.
-
-[![Koi, frogs and dragonflies sharing a pond](docs/mix.jpg)](https://mingnatthakitt.github.io/ASCII-Pond/?animal=koi,frogs,dragonflies)
 
 **Settings** changes how many there are, their size, speed, detail and colours, the surroundings, the clock and how much power it uses: on an M-series Mac, **saver** needs about 75% less processor energy than **smoothest**. The background can be blue, black or white.
 
