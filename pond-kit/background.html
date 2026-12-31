@@ -2527,7 +2527,9 @@ void main() {
   };
 
   /* ── Chinese dragon ── */
-  const MUZZLE = outline([[0.12, 0], [0.115, 0.036], [0.088, 0.042], [0.06, 0.036], [0.03, 0.062], [-0.015, 0.068], [-0.05, 0.045], [-0.06, 0]], true);
+  /* a dragon's head from the side: a domed brow, a long straight nose and a soft jaw. Up is -y */
+  const PROFILE = outline([[-0.046, -0.004], [-0.038, -0.034], [-0.008, -0.043], [0.02, -0.035], [0.036, -0.02], [0.06, -0.016], [0.08, -0.021], [0.095, -0.012], [0.096, 0.008], [0.08, 0.02], [0.05, 0.023], [0.02, 0.033], [-0.01, 0.041], [-0.038, 0.03]]);
+  const PRICK = outline([[0.012, 0], [-0.004, -0.013], [-0.034, -0.015], [-0.062, -0.002], [-0.036, 0.008], [-0.004, 0.009]]);
   const TUFT = outline([[0.02, 0], [0, 0.028], [-0.05, 0.036], [-0.1, 0.018], [-0.15, 0.022], [-0.12, 0], [-0.14, -0.016], [-0.08, -0.03], [-0.02, -0.024]]);
   /* the flaming pearl every dragon chases */
   const pearl = {
@@ -2557,18 +2559,18 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       }
     }
   };
-  const STEP = 5, JOINTS = 30, WEAVE = 200;
+  const STEP = 5, JOINTS = 40, WEAVE = 230;
   species.dragons = {
-    food: pearl, layer: 4, reach: 0.13, effect: firework, kinds: [["red", "#cf3b2c"], ["jade", "#2f9e78"], ["azure", "#3a78cc"], ["gold", "#e0a52e"]],
-    name: "dragons", size: [350, 390], depth: [0.9, 1], speed: [58, 70], crowd: 0.15, space: 0.7, wander: 0.5, enter: 0.2,
+    food: pearl, layer: 4, reach: 0.13, effect: firework, kinds: [["blue", "#5c9ee4"], ["red", "#cf3b2c"], ["jade", "#2f9e78"], ["gold", "#e0a52e"]],
+    name: "dragons", size: [490, 530], depth: [0.9, 1], speed: [58, 70], crowd: 0.15, space: 0.7, wander: 0.5, enter: 0.2,
     lift: 11, high: () => 0.8,
     colours: P => [
-      { scale: [204, 58, 46], dark: [160, 38, 38], belly: [246, 200, 112], mane: [248, 176, 66], horn: [250, 232, 186] },
-      { scale: [52, 160, 122], dark: [32, 120, 96], belly: [222, 234, 176], mane: [244, 190, 96], horn: [250, 238, 204] },
-      { scale: [68, 132, 208], dark: [44, 96, 172], belly: [206, 228, 244], mane: [226, 170, 92], horn: [248, 230, 190] },
-      { scale: [232, 176, 58], dark: [198, 134, 36], belly: [255, 238, 184], mane: [214, 76, 50], horn: [255, 246, 226] }
+      { scale: [104, 164, 232], dark: [66, 116, 192], belly: [222, 236, 250], mane: [52, 176, 160], horn: [232, 214, 164] },
+      { scale: [204, 58, 46], dark: [156, 38, 38], belly: [246, 206, 130], mane: [248, 170, 62], horn: [250, 232, 186] },
+      { scale: [70, 176, 134], dark: [36, 124, 98], belly: [226, 238, 190], mane: [240, 196, 104], horn: [250, 238, 204] },
+      { scale: [236, 186, 74], dark: [198, 138, 40], belly: [255, 242, 200], mane: [214, 82, 54], horn: [255, 246, 226] }
     ],
-    make(f) { const lap = f.j * 2.4 + 5.6; f.nx = 0.5 + 0.38 * cos(lap); f.ny = 0.5 + 0.35 * sin(lap); f.a = f.way = lap + PI / 2; f.v = f.cruise; f.trail = null; },
+    make(f) { const lap = f.j * 2.4 + 5.6; f.nx = 0.5 + 0.38 * cos(lap); f.ny = 0.5 + 0.35 * sin(lap); f.a = f.way = lap + PI / 2; f.v = f.cruise; f.trail = null; f.up = f.roll = cos(f.way) < 0 ? -1 : 1; },
     move(f, dt, aim, urge, w) {
       /* it swims through the air: the head weaves from side to side along its way, and the body follows where the head has been */
       if (!f.meal && f.flee < 0.02 && !(w.t > f.seekFrom && w.t < f.seekUntil)) {
@@ -2580,13 +2582,16 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       f.turn = lerp(f.turn, clamp(off * (0.7 + 1.8 * urge), -0.55 - urge, 0.55 + urge), min(1, dt * 4)); f.way += f.turn * dt;
       f.v = lerp(f.v, f.cruise * (1 + 1.6 * urge), min(1, dt * 2));
       f.phase += dt * f.v / WEAVE * TAU;
-      f.a = f.way + 0.8 * sin(f.phase) * (1 - 0.6 * min(1, urge * 1.4));
+      f.a = f.way + 0.68 * sin(f.phase) * (1 - 0.6 * min(1, urge * 1.4));
+      /* seen from the side, its back is always uppermost: when it turns about it rolls over, head first, and the body rolls where the head did */
+      if (abs(cos(f.way)) > 0.2) f.up = cos(f.way) < 0 ? -1 : 1;
+      f.roll += clamp(f.up - f.roll, -dt * 2.6, dt * 2.6);
       const X = f.nx * w.vw / w.K, Y = f.ny * w.vh / w.K, p = f.trail && f.trail[0], n = Math.ceil(f.L0 / STEP) + 2;
-      if (!p || hypot(p[0] - X, p[1] - Y) > 60) f.trail = Array.from({ length: n }, (_, q) => { const b = q * STEP, side = 24 * sin(f.phase - b / WEAVE * TAU) - 24 * sin(f.phase); return [X - cos(f.way) * b - sin(f.way) * side, Y - sin(f.way) * b + cos(f.way) * side]; });
+      if (!p || hypot(p[0] - X, p[1] - Y) > 60) f.trail = Array.from({ length: n }, (_, q) => { const b = q * STEP, side = 24 * sin(f.phase - b / WEAVE * TAU) - 24 * sin(f.phase); return [X - cos(f.way) * b - sin(f.way) * side, Y - sin(f.way) * b + cos(f.way) * side, f.roll]; });
       else {
         /* a point every few steps, evenly, however long the step */
         let d = hypot(p[0] - X, p[1] - Y);
-        while (d >= STEP) { const q = f.trail[0], u = STEP / d; f.trail.unshift([lerp(q[0], X, u), lerp(q[1], Y, u)]); d -= STEP; }
+        while (d >= STEP) { const q = f.trail[0], u = STEP / d; f.trail.unshift([lerp(q[0], X, u), lerp(q[1], Y, u), f.roll]); d -= STEP; }
         f.trail.length = n;
       }
       f.at = [X, Y];
@@ -2596,38 +2601,54 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       if (!f.trail) return;
       const ca = cos(f.a), sa = sin(f.a), [X, Y] = f.at, first = hypot(f.trail[0][0] - X, f.trail[0][1] - Y);
       const spot = b => {
-        let p = [X, Y], q = f.trail[0], u = first > 0.01 ? b / first : 1;
+        let p = [X, Y, f.roll], q = f.trail[0], u = first > 0.01 ? b / first : 1;
         if (b > first) { const k = (b - first) / STEP, i = min(f.trail.length - 2, k | 0); p = f.trail[i]; q = f.trail[i + 1]; u = k - i; }
         const dx = (lerp(p[0], q[0], u) - X) / f.L0, dy = (lerp(p[1], q[1], u) - Y) / f.L0;
-        return [dx * ca + dy * sa, dy * ca - dx * sa];
+        return [dx * ca + dy * sa, dy * ca - dx * sa, lerp(p[2], q[2], u)];
       };
-      const spine = Array.from({ length: JOINTS + 1 }, (_, j) => spot(j / JOINTS * f.L0 * 0.94));
-      const thick = u => (0.027 + 0.02 * sstep(0.08, 0.34, u)) * (1 - 0.74 * sstep(0.5, 1.05, u));
+      const spine = Array.from({ length: JOINTS + 1 }, (_, j) => spot((0.03 + j / JOINTS * 0.92) * f.L0));
+      const thick = u => (0.021 + 0.011 * sstep(0.04, 0.3, u)) * (1 - 0.76 * sstep(0.5, 1.02, u));
       const dir = j => { const a = spine[max(0, j - 1)], b = spine[min(JOINTS, j + 1)]; return atan2(a[1] - b[1], a[0] - b[0]); };
-      /* the tail ends in a flame */
-      const end = spine[JOINTS], ta = dir(JOINTS), lick = 0.12 * sin(pen.t * 5 + f.seed);
-      for (const [turn, k] of [[0.55, 0.5], [-0.55, 0.5], [0, 0.8]]) pen.shape(TUFT, end[0], end[1], ta + turn + lick, k, k, { round: 0.03, c: turn ? mul(C.mane, 0.84) : C.mane });
-      /* four short legs with soft paws, rowing in turn */
-      for (const [j, ph] of [[20, 0], [9, 1.6]]) both(s => {
-        const [x, y] = spine[j], a = dir(j), swing = 0.4 * sin(f.phase + ph + (s > 0 ? 0 : PI)), out = a + s * (1.15 + 0.3 * swing), r = thick(j / JOINTS);
-        const kx = x + cos(out) * (r + 0.036), ky = y + sin(out) * (r + 0.036), fa = a + s * (0.3 - 0.5 * swing), hx = kx + cos(fa) * 0.032, hy = ky + sin(fa) * 0.032;
-        pen.limb(x, y, kx, ky, 0.022, 0.018, { c: C.dark }); pen.limb(kx, ky, hx, hy, 0.018, 0.019, { c: C.scale });
-        for (const t of [-0.75, 0, 0.75]) pen.limb(hx + cos(fa + t) * 0.02, hy + sin(fa + t) * 0.02, hx + cos(fa + t) * 0.027, hy + sin(fa + t) * 0.027, 0.007, 0.007, { c: C.horn });
-      });
-      /* the body: plain, faintly banded, with a dotted crest down the back */
-      for (let j = JOINTS - 1; j >= 0; j--) {
-        const [ax, ay] = spine[j + 1], [bx, by] = spine[j];
-        pen.limb(ax, ay, bx, by, thick((j + 1) / JOINTS), thick(j / JOINTS), { skin: (u, v) => abs(v) < 0.26 && j % 2 ? C.mane : j % 2 && abs(v) > 0.55 ? C.dark : C.scale });
+      const shade = mul(C.mane, 0.8), wind = q => 0.13 * sin(pen.t * 2.8 - q * 0.55 + f.seed);
+      /* a lock of mane, lying back from the spine and lifting off it by `lean` */
+      const lock = (x, y, a, up, lean, k, c) => pen.shape(TUFT, x, y, a + up * lean, k, k * 0.95, { round: 0.03, c });
+      /* the tail ends in a long plume */
+      const end = spine[JOINTS], ta = dir(JOINTS);
+      for (const [turn, k] of [[0.5, 0.42], [-0.45, 0.42], [0, 0.66]]) lock(end[0], end[1], ta + turn + wind(JOINTS), 0, 0, k, turn ? shade : C.mane);
+      /* short legs with soft paws, tucked under the belly and trailing: the far pair in shade, then, over the body, the near one */
+      const legs = near => { for (const [j, ph] of [[24, 0], [9, 1.6]]) {
+        const [x, y, up] = spine[j - (near ? 0 : 2)], a = dir(j), swing = 0.22 * sin(f.phase + ph + (near ? 0 : PI)), r = thick(j / JOINTS), hip = a + up * PI / 2;
+        const x0 = x + cos(hip) * r * 0.5, y0 = y + sin(hip) * r * 0.5, k = a + up * (1.95 + swing), kx = x0 + cos(k) * 0.042, ky = y0 + sin(k) * 0.042, p = a + up * (1.15 + swing * 1.6), hx = kx + cos(p) * 0.03, hy = ky + sin(p) * 0.03;
+        const c = near ? C.scale : C.dark;
+        pen.limb(x0, y0, kx, ky, 0.016, 0.011, { c }); pen.limb(kx, ky, hx, hy, 0.011, 0.011, { c });
+        pen.limb(hx, hy, hx + cos(a + up * 0.45) * 0.014, hy + sin(a + up * 0.45) * 0.014, 0.01, 0.008, { c: near ? C.horn : mul(C.horn, 0.75) });
+      } };
+      legs(false);
+      /* the mane streams all down its back, thickest at the neck */
+      for (let j = JOINTS - 1; j >= 1; j--) {
+        const [x, y, up] = spine[j], a = dir(j), r = thick(j / JOINTS), h = a - up * PI / 2, k = lerp(0.62, 0.24, sstep(0.05, 0.75, j / JOINTS)) * (j % 2 ? 1 : 0.84);
+        lock(x + cos(h) * r * 0.6, y + sin(h) * r * 0.6, a + wind(j), up, lerp(0.8, 0.5, sstep(0.05, 0.5, j / JOINTS)), k, j % 2 ? C.mane : shade);
       }
-      /* a ruff fans out behind the cheeks */
-      for (let q = -2; q <= 2; q++) { const a = PI + q * 0.52 + 0.07 * sin(pen.t * 2.6 + q + f.seed); pen.shape(TUFT, -0.02 + cos(a) * 0.045, sin(a) * 0.05, a + PI, 0.5, 0.75, { round: 0.03, c: q % 2 ? mul(C.mane, 0.84) : C.mane }); }
-      /* whiskers, long and waving */
-      both(s => { let x = 0.13, y = s * 0.04; for (let j = 1; j <= 8; j++) { const u = j / 8, nx = 0.13 + 0.05 * sin(u * PI) - 0.17 * u * u, ny = s * (0.04 + 0.12 * Math.sqrt(u)) + 0.014 * u * sin(pen.t * 2.4 - j * 0.8 + s); pen.line(x, y, nx, ny, C.mane, 1); x = nx; y = ny; } });
-      /* a broad, blunt face with big eyes set wide */
-      pen.shape(MUZZLE, 0.01, 0, 0, 1.22, 1.22, { round: 0.06, skin: (u, v) => u > 0.088 ? C.belly : C.scale });
-/* antlers, out and back past the ruff, with one tine */
-      both(s => { pen.limb(-0.02, s * 0.034, -0.075, s * 0.105, 0.011, 0.01, { c: C.horn }); pen.limb(-0.075, s * 0.105, -0.155, s * 0.128, 0.01, 0.007, { c: C.horn }); pen.limb(-0.072, s * 0.1, -0.06, s * 0.15, 0.008, 0.007, { c: C.horn }); });
-      both(s => { pen.limb(0.045, s * 0.046, 0.062, s * 0.046, 0.017, 0.017, { c: C.horn }); pen.eye(0.055, s * 0.046, C.horn); });
+      /* the body from the side: plain scales, and a pale belly in broad plates */
+      for (let j = JOINTS - 1; j >= 0; j--) {
+        const [ax, ay] = spine[j + 1], [bx, by, up] = spine[j];
+        pen.limb(ax, ay, bx, by, thick((j + 1) / JOINTS), thick(j / JOINTS), { skin: (u, v) => v * up > 0.34 ? (j % 3 ? C.belly : mul(C.belly, 0.8)) : C.scale });
+      }
+      legs(true);
+      /* the head, in profile; `s` turns it over with the roll, never quite edge on */
+      const s = (f.roll < 0 ? -1 : 1) * max(0.4, abs(f.roll));
+      for (const [q, lean, k] of [[0, 1.05, 0.5], [1, 0.65, 0.6], [2, 0.2, 0.5], [3, -0.3, 0.32]]) lock(-0.026 - q * 0.004, s * (-0.022 + q * 0.013), wind(-q), s, lean, k, q % 2 ? shade : C.mane);
+      const horn = (x, c) => { pen.limb(x, s * -0.036, x - 0.022, s * -0.082, 0.009, 0.008, { c }); pen.limb(x - 0.022, s * -0.082, x - 0.062, s * -0.118, 0.008, 0.006, { c }); };
+      horn(0.022, mul(C.horn, 0.74));
+      pen.shape(PROFILE, 0, 0, 0, 1, s, { round: 0.035, skin: (u, v) => u > 0.084 && v < 0 ? mixC(C.belly, [226, 128, 140], 0.6) : v > 0.012 ? C.belly : C.scale });
+      horn(-0.006, C.horn);
+      pen.shape(PRICK, -0.024, s * -0.018, s * 0.35, 1, s, { round: 0.02, skin: (u, v, d) => d > 0.0065 ? mixC(C.belly, [226, 128, 140], 0.4) : C.scale });
+      pen.limb(0.018, s * -0.011, 0.028, s * -0.011, 0.011, 0.011, { c: C.horn }); pen.eye(0.025, s * -0.011, C.horn);
+      /* two long whiskers, streaming from the nose */
+      for (const [side, len] of [[1, 1], [-1, 0.8]]) {
+        let x = 0.088, y = s * 0.006;
+        for (let j = 1; j <= 12; j++) { const u = j / 12, nx = 0.088 + 0.05 * sin(u * 2.6) - 0.24 * len * u * u, ny = s * (0.006 + side * (0.085 * Math.sqrt(u) + 0.012 * u)) + 0.02 * u * sin(pen.t * 2 - j * 0.6 + side); pen.line(x, y, nx, ny, C.belly, 1); x = nx; y = ny; }
+      }
     }
   };
 
