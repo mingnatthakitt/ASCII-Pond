@@ -884,10 +884,10 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
     name: "dragons", size: [490, 530], depth: [0.9, 1], speed: [58, 70], crowd: 0.15, space: 0.7, wander: 0.5, enter: 0.2,
     lift: 11, high: () => 0.8,
     colours: P => [
-      { scale: [104, 164, 232], dark: [66, 116, 192], belly: [222, 236, 250], mane: [52, 176, 160], horn: [232, 214, 164] },
-      { scale: [204, 58, 46], dark: [156, 38, 38], belly: [246, 206, 130], mane: [248, 170, 62], horn: [250, 232, 186] },
-      { scale: [70, 176, 134], dark: [36, 124, 98], belly: [226, 238, 190], mane: [240, 196, 104], horn: [250, 238, 204] },
-      { scale: [236, 186, 74], dark: [198, 138, 40], belly: [255, 242, 200], mane: [214, 82, 54], horn: [255, 246, 226] }
+      { scale: [104, 164, 232], dark: [66, 116, 192], belly: [222, 236, 250], mane: [52, 176, 160], horn: [232, 214, 164], eye: [255, 206, 64], brow: 0.68 },
+      { scale: [204, 58, 46], dark: [156, 38, 38], belly: [246, 206, 130], mane: [248, 170, 62], horn: [250, 232, 186], eye: [255, 206, 64] },
+      { scale: [70, 176, 134], dark: [36, 124, 98], belly: [226, 238, 190], mane: [240, 196, 104], horn: [250, 238, 204], eye: [255, 206, 64] },
+      { scale: [236, 186, 74], dark: [198, 138, 40], belly: [255, 242, 200], mane: [214, 82, 54], horn: [255, 246, 226], eye: [96, 232, 168] }
     ],
     make(f) { const lap = f.j * 2.4 + 5.6; f.nx = 0.5 + 0.38 * cos(lap); f.ny = 0.5 + 0.35 * sin(lap); f.a = f.way = lap + PI / 2; f.v = f.cruise; f.trail = null; f.up = f.roll = cos(f.way) < 0 ? -1 : 1; },
     move(f, dt, aim, urge, w) {
@@ -928,19 +928,26 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       const spine = Array.from({ length: JOINTS + 1 }, (_, j) => spot((0.03 + j / JOINTS * 0.92) * f.L0));
       const thick = u => (0.021 + 0.011 * sstep(0.04, 0.3, u)) * (1 - 0.76 * sstep(0.5, 1.02, u));
       const dir = j => { const a = spine[max(0, j - 1)], b = spine[min(JOINTS, j + 1)]; return atan2(a[1] - b[1], a[0] - b[0]); };
+      /* in small cells there is room for scales, strands and toes */
+      const rich = pen.grain > 0.21, pale = c => mixC(c, [255, 255, 255], 0.3), glint = mixC(C.scale, C.belly, 0.32);
       const shade = mul(C.mane, 0.8), wind = q => 0.13 * sin(pen.t * 2.8 - q * 0.55 + f.seed);
       /* a lock of mane, lying back from the spine and lifting off it by `lean` */
-      const lock = (x, y, a, up, lean, k, c) => pen.shape(TUFT, x, y, a + up * lean, k, k * 0.95, { round: 0.03, c });
+      const lock = (x, y, a, up, lean, k, c) => pen.shape(TUFT, x, y, a + up * lean, k, k * 0.95, { round: 0.03, ...(rich ? { skin: (u, v) => { const n = noise(u * 26, v * 150, 5); return n > 0.6 ? mul(c, 0.72) : n < 0.36 || u < -0.11 ? pale(c) : c; } } : { c }) });
       /* the tail ends in a long plume */
       const end = spine[JOINTS], ta = dir(JOINTS);
-      for (const [turn, k] of [[0.5, 0.42], [-0.45, 0.42], [0, 0.66]]) lock(end[0], end[1], ta + turn + wind(JOINTS), 0, 0, k, turn ? shade : C.mane);
+      for (const [turn, k] of rich ? [[0.8, 0.3], [-0.75, 0.3], [0.5, 0.46], [-0.45, 0.46], [0.2, 0.62], [0, 0.74]] : [[0.5, 0.42], [-0.45, 0.42], [0, 0.66]]) lock(end[0], end[1], ta + turn + wind(JOINTS), 0, 0, k, turn ? shade : C.mane);
       /* short legs with soft paws, tucked under the belly and trailing: the far pair in shade, then, over the body, the near one */
       const legs = near => { for (const [j, ph] of [[24, 0], [9, 1.6]]) {
         const [x, y, up] = spine[j - (near ? 0 : 2)], a = dir(j), swing = 0.22 * sin(f.phase + ph + (near ? 0 : PI)), r = thick(j / JOINTS), hip = a + up * PI / 2;
         const x0 = x + cos(hip) * r * 0.5, y0 = y + sin(hip) * r * 0.5, k = a + up * (1.95 + swing), kx = x0 + cos(k) * 0.042, ky = y0 + sin(k) * 0.042, p = a + up * (1.15 + swing * 1.6), hx = kx + cos(p) * 0.03, hy = ky + sin(p) * 0.03;
         const c = near ? C.scale : C.dark;
-        pen.limb(x0, y0, kx, ky, 0.016, 0.011, { c }); pen.limb(kx, ky, hx, hy, 0.011, 0.011, { c });
-        pen.limb(hx, hy, hx + cos(a + up * 0.45) * 0.014, hy + sin(a + up * 0.45) * 0.014, 0.01, 0.008, { c: near ? C.horn : mul(C.horn, 0.75) });
+        /* a wisp of mane streams from the elbow */
+        if (rich) lock(kx, ky, a + wind(j), -up, 0.35, near ? 0.3 : 0.24, near ? C.mane : shade);
+        const hide = rich ? { skin: (u, v) => abs(v) < 0.75 && (u * 3 + (v > 0 ? 0.5 : 0)) % 1 < 0.34 ? mul(c, 0.72) : c } : { c };
+        pen.limb(x0, y0, kx, ky, 0.016, 0.011, hide); pen.limb(kx, ky, hx, hy, 0.011, rich ? 0.009 : 0.011, hide);
+        const toe = near ? C.horn : mul(C.horn, 0.75);
+        if (rich) for (const [w, l] of [[1.5, 0.017], [0.8, 0.022], [0.1, 0.02]]) pen.limb(hx, hy, hx + cos(a + up * w) * l, hy + sin(a + up * w) * l, 0.005, 0.003, { skin: u => u > 0.55 ? toe : c });
+        else pen.limb(hx, hy, hx + cos(a + up * 0.45) * 0.014, hy + sin(a + up * 0.45) * 0.014, 0.01, 0.008, { c: toe });
       } };
       legs(false);
       /* the mane streams all down its back, thickest at the neck */
@@ -951,18 +958,39 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       /* the body from the side: plain scales, and a pale belly in broad plates */
       for (let j = JOINTS - 1; j >= 0; j--) {
         const [ax, ay] = spine[j + 1], [bx, by, up] = spine[j];
-        pen.limb(ax, ay, bx, by, thick((j + 1) / JOINTS), thick(j / JOINTS), { skin: (u, v) => v * up > 0.34 ? (j % 3 ? C.belly : mul(C.belly, 0.8)) : C.scale });
+        /* finer: scales in rows, each row half a scale behind the last, light along the back; and a dark line between the plates */
+        pen.limb(ax, ay, bx, by, thick((j + 1) / JOINTS), thick(j / JOINTS), { skin: rich ? (u, v) => {
+          /* the round end behind would hide the scales of the piece before it */
+          if (u <= 0 && j < JOINTS - 1) return null;
+          const w = v * up, row = Math.floor((w + 1) / 0.36);
+          if (w > 0.34) return w < 0.46 ? mul(C.scale, 0.62) : u < 0.3 ? mul(C.belly, 0.72) : C.belly;
+          const p = (u + (row % 2) * 0.5) % 1;
+          return p < 0.32 ? C.dark : p > 0.68 && w < -0.1 ? glint : C.scale;
+        } : (u, v) => v * up > 0.34 ? (j % 3 ? C.belly : mul(C.belly, 0.8)) : C.scale });
       }
       legs(true);
       /* the head, in profile; `s` turns it over with the roll, never quite edge on */
       const s = (f.roll < 0 ? -1 : 1) * max(0.4, abs(f.roll));
       for (const [q, lean, k] of [[0, 1.05, 0.5], [1, 0.65, 0.6], [2, 0.2, 0.5], [3, -0.3, 0.32]]) lock(-0.026 - q * 0.004, s * (-0.022 + q * 0.013), wind(-q), s, lean, k, q % 2 ? shade : C.mane);
-      const horn = (x, c) => { pen.limb(x, s * -0.036, x - 0.022, s * -0.082, 0.009, 0.008, { c }); pen.limb(x - 0.022, s * -0.082, x - 0.062, s * -0.118, 0.008, 0.006, { c }); };
+      const horn = (x, c) => {
+        const ring = rich ? { skin: u => (u * 4) % 1 < 0.3 ? mul(c, 0.74) : c } : { c };
+        if (rich) pen.limb(x - 0.02, s * -0.078, x - 0.002, s * -0.108, 0.006, 0.003, { c });
+        pen.limb(x, s * -0.036, x - 0.022, s * -0.082, rich ? 0.007 : 0.009, rich ? 0.006 : 0.008, ring); pen.limb(x - 0.022, s * -0.082, x - 0.062, s * -0.118, rich ? 0.006 : 0.008, rich ? 0.003 : 0.006, ring);
+      };
       horn(0.022, mul(C.horn, 0.74));
-      pen.shape(PROFILE, 0, 0, 0, 1, s, { round: 0.035, skin: (u, v) => u > 0.084 && v < 0 ? mixC(C.belly, [226, 128, 140], 0.6) : v > 0.012 ? C.belly : C.scale });
+      /* a little beard under the jaw */
+      if (rich) for (const [x, k] of [[0.034, 0.2], [0.018, 0.28], [0, 0.34]]) lock(x, s * 0.024, wind(x * 60), -s, 0.7, k, x === 0.018 ? shade : C.mane);
+      pen.shape(PROFILE, 0, 0, 0, 1, s, { round: 0.035, skin: (u, v) => rich && u > 0.03 && abs(v - 0.009 + 0.12 * max(0, 0.05 - u)) < 0.0035 ? mul(C.dark, 0.5)
+        : rich && hypot(u - 0.083, v + 0.011) < 0.005 ? mul(C.dark, 0.4)
+        : rich && u < 0.006 && v < 0.012 && (u * 70 + (Math.floor(v * 90) & 1) * 0.5 + 9) % 1 < 0.32 ? C.dark
+        : rich && v < -0.012 && u > 0.03 ? glint
+        : u > 0.084 && v < 0 ? mixC(C.belly, [226, 128, 140], 0.6) : v > 0.012 ? C.belly : C.scale });
       horn(-0.006, C.horn);
       pen.shape(PRICK, -0.024, s * -0.018, s * 0.35, 1, s, { round: 0.02, skin: (u, v, d) => d > 0.0065 ? mixC(C.belly, [226, 128, 140], 0.4) : C.scale });
-      pen.limb(0.018, s * -0.011, 0.028, s * -0.011, 0.011, 0.011, { c: C.horn }); pen.eye(0.025, s * -0.011, C.horn);
+      /* a short brow slants down to the nose over a narrow, bright eye with a slit pupil */
+      pen.limb(0.008, s * -0.026, 0.036, s * -0.016, 0.005, 0.005, { c: mul(C.dark, C.brow || 0.45) });
+      if (rich) pen.spark(0.018, s * -0.0105, ".", C.eye, [40, 16, 12], 1);
+      pen.spark(0.013, s * -0.012, ".", mul(C.eye, 0.8), [40, 16, 12], 1); pen.spark(0.024, s * -0.009, "|", C.eye, [40, 16, 12], 1);
       /* two long whiskers, streaming from the nose */
       for (const [side, len] of [[1, 1], [-1, 0.8]]) {
         let x = 0.088, y = s * 0.006;
@@ -991,6 +1019,7 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       const sand = P.dark ? [222, 190, 136] : [168, 128, 72], sea = P.dark ? [58, 140, 168] : [92, 168, 196], foam = P.dark ? [236, 246, 248] : [70, 132, 158];
       return (x, y, c, r, dim, plot) => {
         const d = (y - shore(x, s)) / s.K, h = h2(c, r);
+        x /= s.z; y /= s.z;
         if (d < 0) {
           /* the sea: deeper further out, wavelets running along it and foam at its lip */
           const w = noise((x + s.t * 8) / 70, (y - s.t * 7) / 12, 9), lip = sstep(-16, 0, d), a = lerp(0.42, 0.2, sstep(-70, 0, d));
@@ -1015,6 +1044,7 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
     meadow(P, s) {
       const deep = P.dark ? [44, 108, 58] : [92, 150, 84], tip = P.dark ? [142, 196, 92] : [58, 122, 52];
       return (x, y, c, r, dim, plot) => {
+        x /= s.z; y /= s.z;
         const h = h2(c, r), d = noise(x / 150, y / 120, 31) * 0.65 + noise(x / 42, y / 36, 8) * 0.35;
         /* the wind goes over the grass in slow gusts, and it leans as they pass */
         const wind = noise(x / 190 - s.t * 0.42, y / 240 + s.t * 0.06, 12), grows = h < 0.16 + 0.75 * sstep(0.35, 0.7, d);
@@ -1069,6 +1099,7 @@ const x = cos(a) * d, y = sin(a) * d + 0.16 * at * at, c = P.dark ? mixC(hot, co
       /* long grass after dark: barely there until something lights it */
       const deep = P.dark ? [18, 52, 44] : [132, 164, 142], tip = P.dark ? [62, 112, 78] : [70, 112, 84];
       return (x, y, c, r, dim, plot) => {
+        x /= s.z; y /= s.z;
         const h = h2(c, r), d = noise(x / 130, y / 110, 53) * 0.65 + noise(x / 40, y / 34, 28) * 0.35, wind = noise(x / 230 - s.t * 0.2, y / 260, 14);
         const g = h2(r, c) < 0.2 ? "'" : wind > 0.58 ? "/" : wind > 0.42 ? "|" : "\\", grows = h < 0.3 + 0.6 * sstep(0.3, 0.7, d);
         plot(mixC(deep, tip, 0.25 * d), (0.2 + 0.26 * sstep(0.35, 0.7, d)) * dim, g, mixC(deep, tip, 0.4 + 0.6 * h), grows ? (P.dark ? 0.5 : 0.55) * dim : 0);

@@ -352,8 +352,8 @@ void main() {
     /* creatures: which animals share the pond; null is the koi */
     const speciesOf = names => { const m = [].concat(names || []).filter(n => n === "koi" || global.AsciiKoi.species[n]).map(n => global.AsciiKoi.species[n] || null); return m.length ? m : [null]; };
     let mix = speciesOf(opts.animals || opts.animal);
-    /* the settings: how many, how big and how fast against the usual, cells against the usual, and the colours and koi patterns left out */
-    const set = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, power: "full", ...opts.settings };
+    /* the settings: how many, how big and how fast against the usual, cells and the surroundings against the usual, and the colours and koi patterns left out */
+    const set = { amount: 1, size: 1, scene: 1, pace: 1, cell: 1, off: {}, scenery: true, power: "full", ...opts.settings };
     const POOL = 40;
     /* how much work a second it may take: ms between frames when busy and when calm, and the most device pixels per pixel */
     const POWER = { full: [12, 30, 4], balanced: [24, 48, 2], saver: [42, 80, 1.5] };
@@ -399,10 +399,13 @@ void main() {
       }
     }
 
+    /* K is the scale of the animals, KS that of their surroundings */
+    let KS = 1;
+    const scale = () => { const usual = 1.85 * clamp(vw / 1000, 0.62, 1); K = usual * set.size; KS = usual * set.scene; };
     function size(w, h) {
       dpr = opts.dpr ? opts.dpr() : Math.min(power()[2], global.devicePixelRatio || 1);
       vw = w; vh = h;
-      cw = Math.max(5, Math.round(clamp(Math.round(vw / 150), 7, 10) * set.cell)); ch = cw + (cw < 7 ? 2 : 3); K = 1.85 * clamp(vw / 1000, 0.62, 1) * set.size;
+      cw = Math.max(5, Math.round(clamp(Math.round(vw / 150), 7, 10) * set.cell)); ch = cw + (cw < 7 ? 2 : 3); scale();
       canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
       cols = Math.ceil(vw / cw); rows = Math.ceil(vh / ch);
       const n = cols * rows;
@@ -704,7 +707,8 @@ void main() {
       const turtles = set.scenery && has("turtles"), logs = turtles ? 2 : 0, cover = turtles ? 2 : 0, small = set.scenery && (frogs || turtles || has("dragonflies")) ? 3 : 0, boxes = [opts.dim && opts.dim(), opts.veil && opts.veil()].filter(Boolean);
       /* the clock comes a moment after the pond: once it is known where it is, everything is laid again, clear of it */
       known = Math.max(known, boxes.length);
-      const key = [vw, vh, K, frogs, logs, small, known].join();
+      /* never too small for whoever sits there, nor so big that there is not one for each */
+      const seat = clamp(KS, K * 0.85, K * 1.3), key = [vw, vh, seat, KS, frogs, logs, small, known].join();
       if (key === padKey) return;
       padKey = key; pads = [];
       const add = (i, r, bloom, log = false) => {
@@ -722,10 +726,10 @@ void main() {
         }
         if (best) pads.push(best);
       };
-      for (let i = 0; i < logs; i++) add(400 + i, (128 + 14 * h2(i, 35)) * K, false, true);
+      for (let i = 0; i < logs; i++) add(400 + i, (128 + 14 * h2(i, 35)) * seat, false, true);
       const big = (frogs ? frogs + Math.ceil(frogs * 0.4) + 1 : 0) + cover;
-      for (let i = 0; i < big; i++) add(i, (61 + 10 * h2(i, 31)) * K, false);
-      for (let i = 0; i < small; i++) add(200 + i, (30 + 6 * h2(i, 33)) * K, true);
+      for (let i = 0; i < big; i++) add(i, (61 + 10 * h2(i, 31)) * seat, false);
+      for (let i = 0; i < small; i++) add(200 + i, (30 + 6 * h2(i, 33)) * KS, true);
     }
     const floatPads = () => { for (const p of pads) { p.x = p.x0 + 5 * K * Math.sin(t * 0.21 + p.seed * 2.3); p.y = p.y0 + 4 * K * Math.cos(t * 0.17 + p.seed * 1.7); } };
 
@@ -742,7 +746,7 @@ void main() {
       const art = global.AsciiKoi.scenery, solid = P.dark ? 0.88 : 0.94;
       if (!art || !set.scenery) return;
       if (dry() || place === "sky") {
-        const cell = art[place](P, { t, vw, vh, K, warm: has("dragons") });
+        const cell = art[place](P, { t, vw, vh, K: KS, z: set.scene, warm: has("dragons") });
         for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
           const x = c * cw + cw / 2, y = r * ch + ch / 2;
           cell(x, y, c, r, 0.15 + 0.85 * dimAt(x, y), (...a) => plot(i, ...a));
@@ -756,14 +760,14 @@ void main() {
       }
       ground.fill(0);
       const put1 = (x, y, size, a, cast) => stage(x, y, size, a, cast, solid);
-      if (place === "beach") art.shells(pen, P, { t, vw, vh, K, put: put1 });
-      if (place === "meadow") art.flowers(pen, P, { t, vw, vh, K, put: put1 });
-      if (place === "snow") art.firs(pen, P, { t, vw, vh, K, put: put1 });
-      if (place === "night") art.mushrooms(pen, P, { t, vw, vh, K, put: put1 });
+      if (place === "beach") art.shells(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (place === "meadow") art.flowers(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (place === "snow") art.firs(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (place === "night") art.mushrooms(pen, P, { t, vw, vh, K: KS, put: put1 });
       /* foxes over a pond walk on its ice */
       if (has("foxes") && !dry()) for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
         if (tileA[i] > 0 || glyphA[i] > 0) continue;
-        const g = art.ice(c * cw, r * ch, K); if (g) plot(i, null, 0, g, P.dot, (P.dark ? 0.34 : 0.3) * dimAt(c * cw, r * ch));
+        const g = art.ice(c * cw, r * ch, KS); if (g) plot(i, null, 0, g, P.dot, (P.dark ? 0.34 : 0.3) * dimAt(c * cw, r * ch));
       }
       if (pads.length) {
         floatPads();
@@ -773,11 +777,11 @@ void main() {
           art[p.log ? "log" : "pad"](pen, P, p, t);
         }
       }
-      if (has("koi")) art.garden(pen, P, { t, vw, vh, K, put: put1 });
-      if (has("ducks")) art.banks(pen, P, { t, vw, vh, K, put: put1 });
-      if (has("jellyfish")) art.reef(pen, P, { t, vw, vh, K, put: put1 });
-      if (has("dragons") && place === "sky") art.lanterns(pen, P, { t, vw, vh, K, put: put1 });
-      if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K, put: put1 });
+      if (has("koi")) art.garden(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (has("ducks")) art.banks(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (has("jellyfish")) art.reef(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (has("dragons") && place === "sky") art.lanterns(pen, P, { t, vw, vh, K: KS, put: put1 });
+      if (has("dragonflies")) art.reeds(pen, P, { t, vw, vh, K: KS, put: put1 });
     }
 
     /* what lies on the bottom, swims, floats, flutters or soars, from below to above */
@@ -923,6 +927,8 @@ void main() {
       glyphRGB[i] = pack(gC); glyphA[i] = gA * dim; glyphCode[i] = g.charCodeAt(0);
     }
     const pen = {
+      /* how small the cells are for the animals: the finer, the more there is room for */
+      get grain() { return K / cw; },
       get t() { return t; }, get dark() { return P.dark; }, get dry() { return dry(); },
       /* a point of the pond in the animal's own frame */
       local(x, y) { const dx = (x - fx) / U, dy = (y - fy) / U; return [dx * fc + dy * fs, dy * fc - dx * fs]; },
@@ -1483,12 +1489,12 @@ void main() {
         if (vw) { colors(); reset(); }
         dirty = true;
       },
-      /* change settings as the pond runs: { amount, size, pace, cell, off, scenery, power } */
+      /* change settings as the pond runs: { amount, size, scene, pace, cell, off, scenery, power } */
       adjust(changes) {
         const cell = set.cell, sharp = power()[2];
         Object.assign(set, changes);
         if (vw) {
-          if (set.cell !== cell || power()[2] !== sharp) { size(vw, vh); colors(); } else K = 1.85 * clamp(vw / 1000, 0.62, 1) * set.size;
+          if (set.cell !== cell || power()[2] !== sharp) { size(vw, vh); colors(); } else scale();
           settle(); dress();
         }
         dirty = true;

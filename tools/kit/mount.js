@@ -17,8 +17,8 @@ export const THEMES = {
 
 const DETAIL = { chunky: 1.35, normal: 1, fine: 0.7 };
 /* the least and the most each number may be, as in the extension's own settings */
-const RANGE = { amount: [0.2, 2.6], size: [0.5, 1.7], speed: [0.3, 2], opacity: [0, 1] };
-const USUAL = { animals: ["koi"], theme: "auto", amount: 1, size: 1, speed: 1, detail: "normal", scenery: true, power: "balanced", opacity: 1, interactive: false, quiet: null, colours: {} };
+const RANGE = { amount: [0.2, 2.6], size: [0.5, 1.7], scenerySize: [0.5, 1.7], speed: [0.3, 2], opacity: [0, 1] };
+const USUAL = { animals: ["koi"], theme: "auto", amount: 1, size: 1, speed: 1, detail: "normal", scenery: true, scenerySize: 1, power: "balanced", opacity: 1, interactive: false, quiet: null, colours: {} };
 /* a press on one of these is meant for the app, not the pond */
 const CONTROLS = "a, button, input, textarea, select, label, summary, dialog, [contenteditable], [role=button], [role=dialog], [data-pond-ignore]";
 
@@ -62,7 +62,7 @@ export function createBackground(host, options = {}) {
   host.prepend(canvas);
 
   const palette = () => typeof o.theme === "object" ? { ...THEMES[o.theme.dark === false ? "light" : "pond"], ...o.theme } : THEMES[o.theme === "auto" ? (night.matches ? "pond" : "light") : o.theme];
-  const settings = () => ({ amount: o.amount, size: o.size, pace: o.speed, cell: DETAIL[o.detail], off: o.colours, scenery: o.scenery, power: o.power });
+  const settings = () => ({ amount: o.amount, size: o.size, pace: o.speed, cell: DETAIL[o.detail], off: o.colours, scenery: o.scenery, scene: o.scenerySize, power: o.power });
   /* where the animals fade so that the words over them can be read: up to two boxes, in the canvas's own pixels */
   const calm = i => () => {
     const el = [].concat(typeof o.quiet === "function" ? o.quiet() : o.quiet || [])[i];

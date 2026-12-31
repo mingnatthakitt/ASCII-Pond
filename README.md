@@ -34,7 +34,7 @@ A new tab page for Safari and Chrome, and a [background for other apps](#behind-
 
 Pick one, or mix several in the same pond.
 
-**Settings** changes how many there are, their size, speed, detail and colours, the surroundings, the clock and how much power it uses: on an M-series Mac, **saver** needs about 75% less processor energy than **smoothest**. The background can be blue, black or white.
+**Settings** changes how many there are, their size, speed, detail and colours, the surroundings and their size in each pond, the clock and how much power it uses: on an M-series Mac, **saver** needs about 75% less processor energy than **smoothest**. The background can be blue, black or white.
 
 Keys: `1` `2` `3` or `T` for the background, `A` for the next animal, `space` to pause.
 

@@ -20,7 +20,7 @@ export interface PondOptions {
   theme?: "auto" | "pond" | "black" | "light" | Palette;
   /** How many: 0.2 to 2.6. Default 1. */
   amount?: number;
-  /** How big: 0.5 to 1.7. Default 1. */
+  /** How big the animals are: 0.5 to 1.7. Default 1. */
   size?: number;
   /** How fast: 0.3 to 2. Default 1. */
   speed?: number;
@@ -28,6 +28,8 @@ export interface PondOptions {
   detail?: "chunky" | "normal" | "fine";
   /** Lily pads, snow, reeds and so on. Default true. */
   scenery?: boolean;
+  /** How big those surroundings are: 0.5 to 1.7. Default 1. */
+  scenerySize?: number;
   /** Frames a second and sharpness. Default "balanced". */
   power?: "full" | "balanced" | "saver";
   /** 0 to 1, over the theme's water colour. Default 1; try 0.35 to 0.6 behind text. */

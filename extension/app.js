@@ -49,14 +49,18 @@
   const known = v => ANIMALS.filter(n => (Array.isArray(v) ? v : String(v || "").split(",")).includes(n));
   /* one animal, or several that share the pond (`animal` is how the first version kept it) */
   let animals = [known(q.get("animal")), known(saved.animals), known(saved.animal), ["koi"]].find(v => v.length);
-  /* what the settings panel changes; `off` lists the colours left out, by animal */
-  const USUAL = { amount: 1, size: 1, pace: 1, cell: 1, off: {}, scenery: true, power: "full", clock: true, hours24: true };
+  /* what the settings panel changes; `off` lists the colours left out, by animal, and `scenes` the size of the surroundings, by pond: a mix of animals is a pond of its own */
+  const USUAL = { amount: 1, size: 1, pace: 1, cell: 1, scenes: {}, off: {}, scenery: true, power: "full", clock: true, hours24: true };
   const settings = { ...USUAL, ...(saved.settings && typeof saved.settings === "object" ? saved.settings : {}) };
   for (const [k, lo, hi] of [["amount", 0.2, 2.6], ["size", 0.5, 1.7], ["pace", 0.3, 2], ["cell", 0.7, 1.35]]) {
     settings[k] = Number.isFinite(settings[k]) ? Math.min(hi, Math.max(lo, settings[k])) : 1;
   }
   if (!["full", "balanced", "saver"].includes(settings.power)) settings.power = "full";
-  const pondSettings = () => ({ amount: settings.amount, size: settings.size, pace: settings.pace, cell: settings.cell, off: settings.off, scenery: settings.scenery !== false, power: settings.power });
+  /* only sizes that make sense, and only those away from the usual */
+  settings.scenes = Object.fromEntries(Object.entries(settings.scenes || {}).filter(([, v]) => Number.isFinite(v) && v >= 0.5 && v <= 1.7));
+  delete settings.scene;
+  const sceneSize = () => settings.scenes[animals.join()] ?? 1;
+  const pondSettings = () => ({ amount: settings.amount, size: settings.size, scene: sceneSize(), pace: settings.pace, cell: settings.cell, off: settings.off, scenery: settings.scenery !== false, power: settings.power });
 
   const pondCanvas = document.getElementById("pond");
   const box = document.getElementById("intro-box");
@@ -192,6 +196,7 @@
     animals = names;
     save("animals", names);
     pond.animals(names);
+    pond.adjust(pondSettings());
     mark();
     showSettings();
   }
@@ -256,6 +261,9 @@
     $("pace-out").textContent = Math.round(settings.pace * 100) + "%";
     for (const b of $("cell").children) b.setAttribute("aria-checked", String(+b.dataset.cell === settings.cell));
     for (const b of $("power").children) b.setAttribute("aria-checked", String(b.dataset.power === settings.power));
+    $("scene").value = sceneSize();
+    $("scene-out").textContent = Math.round(sceneSize() * 100) + "%";
+    $("scene").disabled = !settings.scenery;
     $("scenery").setAttribute("aria-pressed", String(settings.scenery));
     $("clock-show").setAttribute("aria-pressed", String(settings.clock));
     $("clock-24").setAttribute("aria-pressed", String(settings.hours24));
@@ -277,13 +285,19 @@
     $(k).addEventListener("input", () => { settings[k] = +$(k).value; pond.adjust(pondSettings()); showSettings(); });
     $(k).addEventListener("change", keepSettings);
   }
+  $("scene").addEventListener("input", () => {
+    const { [animals.join()]: _, ...others } = settings.scenes, v = +$("scene").value;
+    settings.scenes = v === 1 ? others : { ...others, [animals.join()]: v };
+    pond.adjust(pondSettings()); showSettings();
+  });
+  $("scene").addEventListener("change", keepSettings);
   for (const b of $("cell").children) b.addEventListener("click", () => { settings.cell = +b.dataset.cell; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
   for (const b of $("power").children) b.addEventListener("click", () => { settings.power = b.dataset.power; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
   const applyClock = () => { box.hidden = !settings.clock; current = words(); buildWords(); };
   $("scenery").addEventListener("click", () => { settings.scenery = !settings.scenery; pond.adjust(pondSettings()); keepSettings(); showSettings(); });
   $("clock-show").addEventListener("click", () => { settings.clock = !settings.clock; applyClock(); keepSettings(); showSettings(); });
   $("clock-24").addEventListener("click", () => { settings.hours24 = !settings.hours24; applyClock(); keepSettings(); showSettings(); });
-  $("settings-reset").addEventListener("click", () => { Object.assign(settings, USUAL, { off: {} }); pond.adjust(pondSettings()); applyClock(); keepSettings(); showSettings(); });
+  $("settings-reset").addEventListener("click", () => { Object.assign(settings, USUAL, { off: {}, scenes: {} }); pond.adjust(pondSettings()); applyClock(); keepSettings(); showSettings(); });
   box.hidden = !settings.clock;
 
   /* ── search and shortcuts ── */

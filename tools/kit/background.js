@@ -1,5 +1,5 @@
 /* the page: options from the address (?animals=koi,ducks&theme=black&power=saver&interactive=1), then from postMessage */
-const NUMBERS = ["amount", "size", "speed", "opacity"], FLAGS = ["scenery", "interactive"], WORDS = ["theme", "detail", "power"];
+const NUMBERS = ["amount", "size", "scenerySize", "speed", "opacity"], FLAGS = ["scenery", "interactive"], WORDS = ["theme", "detail", "power"];
 const read = get => {
   const o = {};
   const list = get("animals"); if (list) o.animals = list.split(",").filter(n => ANIMALS.includes(n));

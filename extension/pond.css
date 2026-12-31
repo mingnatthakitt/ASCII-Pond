@@ -169,6 +169,8 @@ dialog .main { background: var(--ink); color: var(--pond); border-color: var(--i
 .slide { display: grid !important; grid-template-columns: 1fr auto; row-gap: 6px; font-weight: 500; }
 .slide output { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 76%, transparent); }
 .slide input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: none; }
+.field > .slide { margin-top: 14px; }
+.slide:has(:disabled) { opacity: 0.5; }
 .panel #settings-close { border-color: transparent; padding: 4px 8px; }
 .panel .reset { width: 100%; }
 /* snow, sand and leaves are busy: the words keep a little pond behind them */

@@ -78,6 +78,7 @@ All can be changed while it runs with `pond.set({ … })`. An unknown name or an
 | `amount`, `size`, `speed` | 0.2–2.6, 0.5–1.7, 0.3–2 | `1` |
 | `detail` | `chunky`, `normal`, `fine` | `normal` |
 | `scenery` | Lily pads, mossy logs, snow, reeds and so on | `true` |
+| `scenerySize` | How big those surroundings are, 0.5–1.7; `size` is for the animals alone | `1` |
 | `colours` | Kinds to leave out, by animal: `{ frogs: ["blue"] }` | `{}` |
 | `reducedMotion` | When mounting only. `true` shows a still pond | what the system asks for |
 | `fontUrl` | When mounting only. `null` uses the system's monospace | beside the module |
@@ -106,7 +107,7 @@ Prefer route A inside the app's own page. Where the app's code should stay apart
         aria-hidden="true" tabindex="-1" title=""></iframe>
 ```
 
-The address takes `animals`, `theme`, `opacity`, `power`, `amount`, `size`, `speed`, `detail`, `scenery` and `interactive`. The page that holds the frame can also talk to it:
+The address takes `animals`, `theme`, `opacity`, `power`, `amount`, `size`, `speed`, `detail`, `scenery`, `scenerySize` and `interactive`. The page that holds the frame can also talk to it:
 
 ```js
 frame.contentWindow.postMessage({ type: "ascii-pond", set: { animals: ["foxes"] } }, "*");
